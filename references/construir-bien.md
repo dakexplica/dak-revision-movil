@@ -11,7 +11,7 @@ Arreglar al final cuesta el triple que construir bien desde el principio. Mientr
 5. **Todo lo tocable de 44 px como mínimo** (48 en Android), con 8 px de separación.
 6. **El hover es un extra, nunca el camino.** Lo que aparece con hover también debe aparecer al tocar (o estar visible en táctil).
 7. **Imágenes con `width`/`height` o `aspect-ratio`** (para que no brinque la carga), `object-fit` y `srcset`. Video con `muted playsinline` y póster.
-8. **Barras fijas mínimas**: una cabecera baja y, como mucho, un botón flotante. Con `env(safe-area-inset-*)` si van a pantalla completa.
+8. **Barras fijas mínimas**: una cabecera baja y, como mucho, un botón flotante. Con `env(safe-area-inset-*)` si van a pantalla completa. **Que funcione también como app desde el icono de inicio** (iOS 26 abre así cualquier página agregada al inicio): `viewport-fit=cover`, icono de 180 px con fondo sólido, barra de abajo `position: fixed; bottom: 0` con `padding-bottom: env(safe-area-inset-bottom)`, nunca al final de un `100vh` (receta en `arreglos.md`, «Modo app»).
 9. **Gestos claros**: si algo se arrastra (3D, carrusel, mapa), solo en un eje, y la página sigue pudiendo bajar.
 10. **Tableta y monitor también existen**: un breakpoint pensado para 744-1023 px y un `max-width` para pantallas de 1440 px o más.
 11. **Medios que caben**: ningún video, iframe ni imagen principal más alto que `80svh` en teléfono.

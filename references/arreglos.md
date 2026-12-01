@@ -93,6 +93,48 @@ input, select, textarea { font-size: max(16px, 1rem); }   /* evita el zoom autom
 ```
 En la laptop de 650 px de alto un hero de `100svh` con mucho contenido se corta: usa `min-height` (nunca `height`) para que crezca.
 
+### Modo app: abierta desde el icono de inicio (`app-hora-translucida`, `app-arriba-sin-rellenar`, `app-contenido-bajo-el-reloj`, `app-barra-abajo-por-altura`, `app-barra-abajo-sin-zona-segura`, `app-sin-icono`)
+Desde **iOS 26**, «Agregar a Inicio» abre **cualquier** página como app (el interruptor «Abrir como app web» viene encendido), esté preparada o no. Una página tiene que verse bien de las **dos** formas: en el navegador y desde el icono. Los dos fallos típicos de la app:
+- **Arriba no se rellena:** una franja de otro color encima de la cabecera, o el contenido debajo del reloj.
+- **La barra de abajo no queda pegada al fondo:** flota con un hueco debajo, o queda encima de la rayita de gestos.
+
+**Qué pasa de verdad** (comprobado en el Safari real de iOS 26.5, abriendo cada caso desde el icono):
+
+| La página tiene | Arriba | Abajo |
+|---|---|---|
+| Sin `viewport-fit=cover` | La franja de la hora sale del color del **fondo** de la página, no de la cabecera («no se rellena») | Los botones de una barra pegada abajo quedan encima de la rayita de gestos |
+| `black-translucent` (con o sin espacio arriba) | Bien solo si la cabecera lleva `padding-top`; si no, **el reloj se monta encima del título** | **Hueco del color del fondo debajo de la barra fija** (~60 px, el alto de la franja), aunque la barra esté bien fijada |
+| `cover` sin `padding-top: env(safe-area-inset-top)` en la cabecera | **El reloj tapa el título y los botones** | Depende de la barra |
+| **`default` + `cover` + `padding-top` en la cabecera + barra fija con `padding-bottom`** | ✅ La franja sale **del color de la cabecera** e iOS pone el reloj en blanco solo | ✅ Barra pegada al borde, botones arriba de la rayita |
+| Barra de abajo dentro de un `100vh` (no fija), en Safari normal | — | La tapa la barra flotante de Safari de iOS 26 |
+
+Lo que funciona (lo mismo que usa un panel real que su gente abre así desde el iPhone):
+```html
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Nombre corto">
+<meta name="theme-color" content="#tu-color">
+<link rel="apple-touch-icon" href="/icono-180.png">
+<link rel="manifest" href="/manifest.webmanifest">   <!-- "display": "standalone" -->
+```
+```css
+html, body { background: #color-del-fondo; }          /* sin franjas de otro color al estirar */
+.app { min-height: 100dvh; }                           /* nunca height: 100vh */
+.cabecera { padding-top: env(safe-area-inset-top); }   /* nada debajo de la hora */
+.barra-abajo {                                         /* fija al borde, no «al final de un 100vh» */
+  position: fixed; left: 0; right: 0; bottom: 0;
+  padding-bottom: env(safe-area-inset-bottom);         /* el fondo llega al borde; los botones, arriba de la rayita */
+}
+main { padding-bottom: calc(64px + env(safe-area-inset-bottom)); } /* 64px = alto de la barra: nada queda tapado */
+```
+- **La franja de la hora:** siempre `default`, **nunca `black-translucent`** (es la que deja el hueco abajo; en un caso real además montaba el reloj encima del botón del menú y no se podía abrir). Para que la franja salga **del color de la cabecera** no hace falta la translúcida: basta `viewport-fit=cover` + `padding-top: env(safe-area-inset-top)` en la cabecera (y en el menú lateral si arranca arriba). iOS elige solo el color del reloj (blanco sobre una cabecera oscura).
+- **Icono:** PNG de 180×180 con **fondo sólido** y el logo con aire. Lo transparente iOS lo pinta de negro. Sin icono, iOS pone una letra sobre un cuadro gris (o del `theme-color`). El nombre bajo el icono sale de `apple-mobile-web-app-title` (si no hay, del `<title>`, que suele ser largo y se corta).
+- **La barra de abajo «por altura»** (`app-barra-abajo-por-altura`): si la barra queda abajo porque el contenedor mide `100vh`/`100%` con `flex`, en el iPhone ese alto cambia (barras de Safari, modo app) y aparece el hueco. Sácala del flujo con `position: fixed; bottom: 0`.
+- **Para ver un cambio:** iOS lee estas etiquetas **al agregar el icono**. Después de cambiarlas hay que **borrar el icono y volver a agregarlo**. Si no, el iPhone sigue mostrando lo viejo y parece que el arreglo no funcionó. Dile esto a la persona al entregar.
+- Cómo comprobarlo: `safari-real.md`, «Modo app».
+
 ### Hover que no existe en el celular (`solo-hover`)
 ```css
 /* el efecto bonito solo donde hay ratón */

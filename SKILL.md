@@ -1,6 +1,6 @@
 ---
 name: dak-revision-movil
-description: Revisa tu página o app en 15 dispositivos a la vez — iPhone y Android (chicos, grandes, plegables), iPad y tabletas, laptops Mac/Windows y monitores grandes — y la deja funcionando y viéndose bien en todos. No solo que quepa, también que funcione con el dedo (menús, botones, scroll, carruseles, formularios con teclado, 3D, video). Toma capturas, la usa como una persona (toca, desliza, gira, abre el teclado), arregla lo obvio, te pregunta antes de cambiar tu diseño y compara antes/después. También revisa videos, imágenes y PDFs para celular (9:16, zonas seguras de Reels/TikTok, peso para WhatsApp y web). Incluye una mini guía interactiva de ~5 min. Úsala cuando digan "revísalo/adáptalo para móvil, celular, iPhone, Android, iPad o tablet", "en el celular se ve mal/cortado/encimado/muy grande", "que funcione en el celular", "revisa mi página en todos los dispositivos", "empieza la guía", o manden una captura del celular con algo roto, aunque no la nombren. Y por tu cuenta antes de dar por terminada cualquier web, landing, tienda, app, propuesta HTML, 3D o video que se verá en un celular.
+description: Revisa tu página o app en 15 dispositivos a la vez (iPhone y Android chicos, grandes y plegables, iPad y tabletas, laptops y monitores) y la deja viéndose bien y funcionando con el dedo en todos, en el navegador y abierta como app desde el icono de inicio del iPhone. Toma capturas, la usa como una persona (toca, desliza, gira, abre el teclado), arregla lo obvio, te pregunta antes de cambiar tu diseño y compara antes/después. También revisa videos, imágenes y PDFs para celular (9:16, zonas seguras de Reels/TikTok, peso para WhatsApp). Incluye una mini guía de ~5 min. Úsala cuando digan "revísalo/adáptalo para móvil, celular, iPhone, Android, iPad o tablet", "en el celular se ve mal/cortado/encimado", "la agregué al inicio y arriba o abajo se ve mal", "revisa mi página en todos los dispositivos", "empieza la guía", o manden una captura del celular con algo roto, aunque no la nombren. Y por tu cuenta antes de dar por terminada cualquier web, tienda, app, propuesta HTML, 3D o video que se verá en un celular.
 ---
 
 # /dak-revision-movil
@@ -61,6 +61,7 @@ Los números solos mienten. En una prueba, un 3D de camisetas sacó **0 errores 
 | Un **video, imagen o PDF** que se verá en celular (Reels, TikTok, historias, WhatsApp, web) | `references/videos-y-archivos.md` + `scripts/revisar_archivo.py` |
 | Una web con videos que "en el celular se ven muy grandes" | Las dos cosas: la página (pasos 1-8) y el archivo de video |
 | Te mandan una captura del celular con algo roto | Reprodúcelo primero en ese dispositivo (`--dispositivos iphone` o `android`…) y luego revisa todo: donde hay un error suele haber más |
+| La usan **como app desde el icono de inicio** del iPhone («Agregar a Inicio»), o "arriba no se rellena" / "la barra de abajo no llega hasta abajo" | Pasos 1 → 8 **y** el «Modo app» de `references/safari-real.md` (2b). Las dos formas cuentan: en el navegador y desde el icono. Receta: `references/arreglos.md`, «Modo app» |
 | "Empieza la guía" | `guia/leccion-1.md` |
 
 ## 1 · Contexto antes de tocar nada
@@ -133,7 +134,7 @@ Para casos más finos usa `Sesion` como módulo de Python (ejemplo en el docstri
 
 **Lo obvio se arregla sin preguntar; lo que cambia el diseño o la función, se pregunta.** En el celular algunas cosas no pueden ser iguales que en la compu, y eso lo decide la persona.
 
-**Arreglas directo** (mismo diseño y misma intención, solo adaptado al tamaño): textos o elementos cortados o que se salen; scroll de lado; botones chicos o pegados; letra ilegible; campos que hacen zoom en iPhone; fotos deformadas; `100vh` que brinca; barras fijas que tapan; muesca y barra de gestos; video sin `playsinline`/`muted`; medios más altos que la pantalla; banner de cookies que tapa el botón principal; espaciado y tamaños por dispositivo; ancho máximo y centrado en monitores; cosas que solo funcionaban con hover; imágenes pesadas; errores de JS.
+**Arreglas directo** (mismo diseño y misma intención, solo adaptado al tamaño): textos o elementos cortados o que se salen; scroll de lado; botones chicos o pegados; letra ilegible; campos que hacen zoom en iPhone; fotos deformadas; `100vh` que brinca; barras fijas que tapan; muesca y barra de gestos; la franja de la hora y la barra de abajo abierta como app desde el icono de inicio (etiquetas y `safe-area`, sin cambiar el diseño); video sin `playsinline`/`muted`; medios más altos que la pantalla; banner de cookies que tapa el botón principal; espaciado y tamaños por dispositivo; ancho máximo y centrado en monitores; cosas que solo funcionaban con hover; imágenes pesadas; errores de JS.
 
 **Preguntas** (cambia lo que la gente ve o hace): quitar o esconder contenido o una función en móvil; cambiar el patrón de interacción (un scroll vertical que pasa a carrusel, una tabla que pasa a tarjetas, un 3D que se cambia por foto en celulares lentos); reordenar secciones o poner el menú en otra forma; cambiar textos; cambiar el formato de un video; todo lo que no se pueda deshacer fácil.
 
@@ -163,6 +164,8 @@ Tiempos aproximados en una Mac reciente: `revisar.py` completo, 1-2 min (3D: 3-4
 
 **Safari de verdad (iPhone/iPad, solo en Mac con Xcode):** el script usa el motor de Chrome. Safari tiene sus manías (barras que se esconden, teclado, `position: fixed`, video, 3D). Si la página tiene formularios, barras fijas, secciones a pantalla completa, video o 3D, o si el problema era de iPhone, haz el pase final en el **Simulador de iOS con Safari real**: `scripts/safari.py <url> --apagar` y, para tocar ahí, `references/safari-real.md`. Si no hay Xcode, dilo en la entrega como "no probado en Safari real".
 
+**Como app desde el icono de inicio:** desde iOS 26 cualquier página agregada al inicio se abre como app, sin barra de Safari, y ahí salen fallos que ninguna pestaña enseña (la franja de la hora de otro color, el reloj encima del título, la barra de abajo con un hueco). El informe trae una línea «app desde el icono de inicio» en "Qué hay que probar a mano" y avisos `app-…` cuando lee algo mal en el código. Si la página tiene cabecera o barra de abajo, si la usan desde el icono o si salió algún `app-…`, ábrela así en el simulador: `references/safari-real.md`, «2b. Modo app». Tras cada arreglo, borra el icono y vuelve a agregarlo (iOS lee esas etiquetas solo al agregarla) y díselo a la persona en la entrega.
+
 ## 8 · Entregar
 
 Termina cuando:
@@ -182,7 +185,9 @@ Arreglé (lo vas a notar en el celular):
 Necesito que decidas: (solo si hay)
 - [pregunta con mi recomendación]
 
-Lo que no pude comprobar: (si aplica — p. ej. "no lo probé en Safari real, solo en el motor de Chrome")
+Lo que no pude comprobar: (si aplica — p. ej. "no lo probé en Safari real, solo en el motor de Chrome", o "no la abrí como app desde el icono de inicio")
+
+Si la usan desde el icono de inicio: (si aplica) "En tu iPhone quita el icono y vuelve a agregarlo (Safari → … → Compartir → Agregar a Inicio): iOS solo lee estos cambios al agregarla."
 
 Antes / después: [ruta de antes-despues.png o hoja.png]
 ```
@@ -227,4 +232,5 @@ Si un aviso viene del tema o de la plantilla base y no de lo que se construyó, 
 | Windows | Usa `python` o `py` si no existe `python3`; el Safari real no aplica (es solo de Mac) y se lo dice |
 | Usa la app de Claude (claude.ai), no Claude Code | Le dice claro que la revisión en 15 pantallas necesita Claude Code (abre navegadores en su compu). Lo que sí puede ahí: revisar una captura o imagen que suba (`revisar_archivo.py`, si su chat permite correr código) |
 | Su página tiene login | Se abre una ventana para que entre la persona; Claude nunca escribe su contraseña |
+| La usa como app desde el icono de inicio del iPhone (o su equipo la tiene así) | Revisa las dos formas: en el navegador y como app (Safari real, «Modo app»). Si no tiene Mac con Xcode, igual lee del código lo que falla en ese modo, lo arregla y le dice cómo comprobarlo en su iPhone: quitar el icono y volver a agregarlo |
 | Sin internet | Puede revisar archivos o una carpeta de su compu si ya tiene todo instalado; no puede instalar ni abrir páginas en línea |

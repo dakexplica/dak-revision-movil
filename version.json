@@ -1,6 +1,6 @@
 {
   "skill": "dak-revision-movil",
   "repo": "dakexplica/dak-revision-movil",
-  "version": "1.0.5",
-  "novedades": "Piensa como alguien nuevo: si tu página ya se ve bien te lo dice, y explica qué hacer si solo tienes el link, usas Windows o la app de Claude."
+  "version": "1.1.0",
+  "novedades": "También revisa tu página como app desde el icono de inicio del iPhone: la franja de la hora, el reloj encima del título y la barra de abajo que no llega al borde."
 }

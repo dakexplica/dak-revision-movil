@@ -383,6 +383,118 @@
     }
   }
 
+  // ---------- 9c. Como app desde el icono de inicio (y los bordes del iPhone) ----------
+  // Desde iOS 26, «Agregar a inicio» abre CUALQUIER página como app (sin barra de Safari), esté
+  // preparada o no. Ahí salen dos fallos que una pestaña normal no enseña: arriba, la franja de la
+  // hora (de otro color, o el contenido debajo del reloj); abajo, la barra de navegación con un
+  // hueco debajo o encima de la rayita de gestos. Esto revisa lo que se puede leer (etiquetas y CSS);
+  // verlo de verdad = references/safari-real.md, «Modo app». El resumen va al inventario
+  // («Qué hay que probar a mano» del informe).
+  let resumenApp = "";
+  if (esTactil) {
+    const metaDe = (n) => { const m = document.querySelector(`meta[name="${n}"]`); return m ? (m.getAttribute("content") || "").trim() : null; };
+    const pensadaComoApp = !!(metaDe("apple-mobile-web-app-capable") || metaDe("mobile-web-app-capable") || document.querySelector('link[rel="manifest"]'));
+    const estiloHora = metaDe("apple-mobile-web-app-status-bar-style");
+    const icono = document.querySelector('link[rel="apple-touch-icon"], link[rel="apple-touch-icon-precomposed"]');
+    const cover = /viewport-fit\s*=\s*cover/.test(metaTxt);
+    let cssTxt = "";
+    for (const s of document.styleSheets) { try { for (const ru of s.cssRules) cssTxt += ru.cssText + "\n"; } catch (e) { /* hoja de otro dominio */ } }
+    const htmlTxt = document.documentElement.innerHTML.slice(0, 300000);
+    const usaZona = (lado) => new RegExp(`safe-area-(max-)?inset-${lado}`).test(cssTxt + htmlTxt);
+    const fijoDe = (el) => {
+      for (let n = el; n && n !== document.documentElement; n = n.parentElement) {
+        const p = getComputedStyle(n).position;
+        if (p === "fixed" || p === "sticky") return n;
+      }
+      return null;
+    };
+    const SEL_TOCABLE = 'a[href], button, [role="button"], [role="tab"], [role="link"]';
+    const paginaDeUnaPantalla = document.documentElement.scrollHeight <= H + 2;
+    // Botones en UNA fila (como una barra de pestañas), no un pie de página con enlaces en varias líneas.
+    const botonesEnFila = (el) => {
+      const cs = [...el.querySelectorAll(SEL_TOCABLE)].filter(visible).map((t) => { const b = t.getBoundingClientRect(); return b.top + b.height / 2; });
+      return cs.length >= 3 && Math.max(...cs) - Math.min(...cs) <= 16;
+    };
+
+    // La barra de navegación de abajo: pegada al borde de abajo al abrir, a lo ancho, 3+ botones en fila,
+    // y fija (o la página mide justo una pantalla, típico de un «app shell» con 100vh).
+    const barrasAbajo = todos.filter((el) => {
+      if (!visible(el)) return false;
+      const b = el.getBoundingClientRect();
+      if (Math.abs(b.bottom - H) > 3 || b.width < W * 0.8 || b.height < 40 || b.height > 170) return false;
+      return botonesEnFila(el) && (fijoDe(el) || paginaDeUnaPantalla);
+    });
+    const barraAbajo = barrasAbajo.find((el) => !barrasAbajo.some((o) => o !== el && o.contains(el)));
+    let estadoAbajo = "sin barra de navegación abajo";
+    if (barraAbajo) {
+      const fija = fijoDe(barraAbajo);
+      if (!fija) {
+        estadoAbajo = "barra de abajo NO fija (queda abajo por el alto de la página)";
+        add({ id: "app-barra-abajo-por-altura", gravedad: "aviso", titulo: "La barra de abajo depende del alto de la pantalla",
+          detalle: "La barra de navegación queda abajo porque la página mide justo una pantalla (100vh / 100% / flex), no porque esté fija. En el iPhone ese alto cambia (barras de Safari, y al abrirla como app desde el icono de inicio): la barra flota con un hueco debajo o se esconde detrás de la rayita de gestos. Fíjala al borde: position: fixed; left: 0; right: 0; bottom: 0; padding-bottom: env(safe-area-inset-bottom), con viewport-fit=cover (receta en arreglos.md, «Modo app»).",
+          selector: selectorDe(barraAbajo), rect: r(barraAbajo) });
+      } else if (fija && (!cover || !usaZona("bottom"))) {
+        estadoAbajo = "barra de abajo fija SIN espacio para la rayita de gestos";
+        add({ id: "app-barra-abajo-sin-zona-segura", gravedad: "aviso", titulo: "La barra de abajo no deja espacio a la rayita de gestos",
+          detalle: (cover ? "" : "Falta viewport-fit=cover en el viewport, así que env(safe-area-inset-bottom) vale 0. ") +
+            "En un iPhone sin botón de inicio, y sobre todo abierta como app desde el icono de inicio, los botones de abajo quedan encimados con la rayita de gestos o con un hueco de otro color debajo. Pon en la barra padding-bottom: env(safe-area-inset-bottom) (el fondo de la barra llega hasta el borde y los botones quedan arriba de la rayita) y al contenido un padding-bottom igual al alto de la barra.",
+          selector: selectorDe(barraAbajo), rect: r(barraAbajo) });
+      } else {
+        estadoAbajo = "barra de abajo fija con espacio para la rayita de gestos";
+      }
+    }
+
+    if (plataforma === "ios") {
+      // Arriba: la franja de la hora. Comprobado en el Safari real de iOS 26.5, abierta desde el icono:
+      // - SIN viewport-fit=cover, la franja sale del color del FONDO de la página, no de la cabecera
+      //   («arriba no se rellena»).
+      // - CON cover, la página empieza debajo del reloj: la cabecera necesita
+      //   padding-top: env(safe-area-inset-top) o el reloj se monta encima del título y los botones.
+      // - black-translucent acorta la app el alto de la franja (~60 px): la barra fija de abajo queda
+      //   con un hueco del color del fondo debajo, aunque esté bien fijada. NUNCA usarla: con «default»
+      //   + cover + padding-top la franja sale del color de la cabecera e iOS pone el reloj en blanco solo.
+      const fondoDe = (el) => { const c = getComputedStyle(el).backgroundColor; return /rgba\(0, 0, 0, 0\)|transparent/.test(c) ? null : c; };
+      const fondoPagina = fondoDe(document.documentElement) || fondoDe(document.body) || "rgb(255, 255, 255)";
+      const cabecera = todos.find((el) => {
+        if (!visible(el)) return false;
+        const b = el.getBoundingClientRect();
+        return b.top <= 1 && b.width >= W * 0.9 && b.height >= 30 && b.height <= 220 && fondoDe(el);
+      });
+      const cabeceraDeColor = cabecera && fondoDe(cabecera) !== fondoPagina;
+      const hayAlgoArriba = todos.some((el) => {
+        if (!visible(el)) return false;
+        const b = el.getBoundingClientRect();
+        return b.top >= 0 && b.top < 50 && b.height > 0 && (textoPropio(el).length > 0 || el.matches(SEL_TOCABLE));
+      });
+      const translucida = estiloHora === "black-translucent";
+      const relojTapa = cover && !usaZona("top") && hayAlgoArriba;
+      const sinRellenar = !cover && cabeceraDeColor;
+      if (translucida) {
+        add({ id: "app-hora-translucida", gravedad: pensadaComoApp ? "error" : "aviso", titulo: "Franja de la hora «black-translucent»: abierta como app deja un hueco abajo",
+          detalle: "Con apple-mobile-web-app-status-bar-style=black-translucent, al abrirla desde el icono de inicio iOS acorta la app el alto de la franja de la hora (~60 px): la barra de abajo, aunque esté bien fijada, queda con un hueco del color del fondo debajo" + (usaZona("top") && cover ? "" : ", y el reloj se monta encima de la cabecera") + ". Comprobado en Safari real (iOS 26.5). Usa «default» con viewport-fit=cover y padding-top: env(safe-area-inset-top) en la cabecera: la franja sale del color de la cabecera e iOS pone el reloj en blanco solo (arreglos.md, «Modo app»)." });
+      }
+      if (relojTapa && !translucida) {
+        add({ id: "app-contenido-bajo-el-reloj", gravedad: pensadaComoApp ? "error" : "aviso", titulo: "Abierta desde el icono de inicio, el reloj tapa la parte de arriba",
+          detalle: "Con viewport-fit=cover la página empieza detrás de la franja de la hora, pero la cabecera no deja ese espacio (falta padding-top: env(safe-area-inset-top)). El reloj y la batería se montan encima del título y de los botones de arriba.",
+          selector: cabecera ? selectorDe(cabecera) : "", rect: cabecera ? r(cabecera) : undefined });
+      }
+      if (sinRellenar) {
+        add({ id: "app-arriba-sin-rellenar", gravedad: "aviso", titulo: "Abierta como app, la franja de la hora no sale del color de la cabecera",
+          detalle: `Sin viewport-fit=cover, al abrirla desde el icono de inicio la franja de la hora toma el color del fondo de la página (${fondoPagina}) y no el de la cabecera (${fondoDe(cabecera)}): arriba se ve una banda de otro color, como si no se rellenara. Pon viewport-fit=cover en el viewport y padding-top: env(safe-area-inset-top) en la cabecera (y en el menú lateral si arranca arriba).`,
+          selector: selectorDe(cabecera), rect: r(cabecera) });
+      }
+      if (!icono) {
+        add({ id: "app-sin-icono", gravedad: pensadaComoApp ? "aviso" : "info", titulo: "Sin icono para la pantalla de inicio",
+          detalle: 'Si la agregan al inicio del iPhone, el icono será solo una letra sobre un cuadro gris (o del theme-color). Pon <link rel="apple-touch-icon" href="/icono-180.png">: PNG de 180×180 con fondo sólido (lo transparente iOS lo pinta de negro) y el logo con aire alrededor.' });
+      }
+      const hora = translucida ? "«black-translucent» (deja hueco abajo)"
+        : relojTapa ? "el reloj tapa la cabecera" : sinRellenar ? "no se rellena con el color de la cabecera"
+        : estiloHora ? `«${estiloHora}», bien` : "sin definir (iOS usa «default»), bien";
+      resumenApp = `franja de la hora: ${hora} · ${estadoAbajo} · icono ${icono ? "sí" : "no"}${pensadaComoApp ? " · preparada como app" : ""}. ` +
+        "Desde iOS 26 cualquier página agregada al inicio se abre así, sin barra de Safari, y estas capturas no lo enseñan: pruébala en Safari real abriéndola desde el icono (references/safari-real.md, «Modo app»).";
+    }
+  }
+
   // ---------- 10. Inventario de interacción (para que quien revisa sepa qué probar con el dedo) ----------
   const carruseles = todos.filter((el) => {
     const cs = getComputedStyle(el);
@@ -399,6 +511,7 @@
     iframes: document.querySelectorAll("iframe").length,
     scrollSnap: todos.filter((el) => getComputedStyle(el).scrollSnapType !== "none").length,
     hojasCssNoLeidas: hojasBloqueadas,
+    "app desde el icono de inicio (iPhone)": resumenApp,
   };
 
   return {

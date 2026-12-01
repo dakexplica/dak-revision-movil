@@ -45,6 +45,7 @@
 - [ ] Hover pegajoso: en iPhone el primer toque activa el `:hover` y a veces hay que tocar dos veces. Los menús que abren con hover deben abrir también al tocar.
 - [ ] `background-attachment: fixed` no funciona en iOS (el fondo se ve estirado o borroso).
 - [ ] Pase final en **Safari real** con el Simulador (`safari-real.md`) cuando la página tenga formularios, barras fijas, pantalla completa, video o 3D.
+- [ ] **Como app desde el icono de inicio** (desde iOS 26 cualquier página agregada al inicio se abre así): arriba, la franja de la hora bien rellena y nada debajo del reloj; abajo, la barra de navegación pegada al fondo, sin hueco y arriba de la rayita de gestos; el icono con fondo sólido. Se comprueba en `safari-real.md`, «Modo app», y tras cada cambio hay que borrar y volver a agregar el icono.
 
 ## 4. Android en particular
 

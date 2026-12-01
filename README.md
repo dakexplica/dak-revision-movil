@@ -2,6 +2,8 @@
 
 Una skill de Claude que abre tu página en **15 dispositivos a la vez** (7 celulares, 4 tabletas y 4 compus), la usa como una persona (toca, desliza, abre el teclado, gira), te marca todo lo que se ve mal o no funciona con el dedo, **arregla lo obvio y te pregunta antes de cambiar tu diseño**.
 
+Revisa las **dos formas** en que la gente abre tu página en el iPhone: en el navegador y **como app desde el icono de inicio** (desde iOS 26, «Agregar a Inicio» abre así cualquier página). Ahí detecta y arregla la franja de la hora que no se rellena del color de tu cabecera, el reloj encima del título y la barra de abajo que no llega hasta el borde.
+
 Incluye una **mini guía interactiva** de unos 5 minutos (3 pasos) que te acompaña mientras revisas tu primera página.
 
 Hecha por [@dakexplica](https://www.tiktok.com/@dakexplica) · Gratis.
@@ -55,6 +57,7 @@ La skill es gratis. Corre en tu compu con herramientas gratis (Python, Playwrigh
 - **"Falta Playwright" o "no se abre el navegador":** dile a Claude «corre el Paso 0» y acepta instalar lo que falta.
 - **Mi página tiene login:** dile «la página tiene login»; se abre una ventana para que entres tú (Claude nunca escribe tu contraseña).
 - **La revisión tarda:** la completa tarda 1–2 min (con 3D, 3–4). Para ir rápido mientras arreglas: «revísala solo en los rápidos».
+- **La tengo agregada al inicio del iPhone y arriba o abajo se ve mal:** dile «la uso como app desde el icono de inicio». Claude la revisa en ese modo, la arregla y te recuerda quitar el icono y volver a agregarlo (el iPhone solo lee esos cambios al agregarla).
 - **Quiero la guía otra vez:** «ábreme la guía».
 
 ## Licencia

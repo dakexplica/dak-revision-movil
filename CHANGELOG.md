@@ -1,5 +1,11 @@
 # Qué cambió
 
+## 1.1.0
+- Revisa tu página también **como app desde el icono de inicio** del iPhone (desde iOS 26 «Agregar a Inicio» abre así cualquier página). Te avisa si arriba la franja de la hora no sale del color de tu cabecera, si el reloj tapa el título o si la barra de abajo no llega hasta el borde, y lo arregla sin cambiar tu diseño.
+- Avisa si la barra de navegación de abajo depende del alto de la pantalla (en Safari la tapa su barra flotante) o si no deja espacio a la rayita de gestos.
+- Pasos para abrirla como app en el Safari real del simulador, comprobados en iOS 26.5, y el recordatorio de quitar y volver a agregar el icono para ver cada cambio.
+- La descripción de la skill ahora cabe en el límite de la app de Claude (1,024 caracteres).
+
 ## 1.0.5
 - Si tu página ya se ve bien en las 15, te lo dice (no inventa problemas) y la guía te enseña a arreglar con la página de ejemplo.
 - Qué hace si solo tienes el link (Wix, Squarespace, editor de Shopify), si usas Windows, si la Mac pide herramientas de desarrollo o si estás en la app de Claude.
