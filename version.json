@@ -1,6 +1,6 @@
 {
   "skill": "dak-revision-movil",
   "repo": "dakexplica/dak-revision-movil",
-  "version": "1.1.0",
-  "novedades": "También revisa tu página como app desde el icono de inicio del iPhone: la franja de la hora, el reloj encima del título y la barra de abajo que no llega al borde."
+  "version": "1.2.0",
+  "novedades": "Ahora también revisa que se sienta fluido en el celular: brincos al llegar, latigazos al cargar, el teclado del iPhone, ventanas que se pierden, compartir imágenes y más."
 }

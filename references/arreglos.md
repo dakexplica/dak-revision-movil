@@ -21,6 +21,7 @@ Una receta por problema, ordenadas como salen en `informe.md`. Adáptalas al sis
 - Tableta (el "hueco" de 744-1024 px)
 - Monitor grande
 - Formularios y teclado
+- **Fluidez en el teléfono** (latigazo al cargar, brincos, toque fantasma, teclado del iPhone, ventanas que se pierden, selección de texto, compartir, fotos que tardan)
 
 ---
 
@@ -339,3 +340,90 @@ o filas convertidas en tarjetas con `display: block` y `td::before { content: at
 - **Teclado simulado ≠ teclado real:** `tocar.py` encoge la pantalla al 60 %; en un iPhone chico eso deja 217 px y marca "campo tapado". Antes de darlo por malo, compruébalo en Safari real (simulador: `tap` en el campo → `set_keyboard show` → `text`). El primer `text` a veces no entra: repítelo.
 - **Zoom atrapado sobre un canvas:** si la sección frena la rueda (`preventDefault`), deja pasar `ctrlKey`/`metaKey` (pellizco del trackpad y Ctrl/Cmd + rueda) y usa `touch-action: … pinch-zoom`. Se verifica de verdad con CDP: `Input.synthesizePinchGesture` (acercar a 3x y alejar con el dedo ENCIMA del canvas; mira `visualViewport.scale`).
 - **3D: "es del molde" se demuestra, no se supone.** Aísla el objeto sobre un color chillón y mira la silueta ampliada: el "pico del hombro" que parecía imposible era un escalón de 5 mm fácil de bajar.
+
+## Fluidez en el teléfono: lo que solo se siente con el dedo
+
+Una página puede pasar los 15 dispositivos «sin errores» y aun así sentirse trabada, rara o poco profesional en un iPhone. Casi nada de esto sale en una captura: sale **tocando**, **midiendo cuadro a cuadro** y **viendo el video que grabe la persona** (pídeselo: «grábame la pantalla del celular cuando pase»). Cada receta dice qué ve la gente, por qué pasa y cómo se arregla.
+
+### Cómo encontrarlo (antes de arreglar)
+- **El video de la persona, cuadro a cuadro.** `ffmpeg -ss <seg> -t 1.5 -i video.mp4 -vf "fps=20,scale=200:-2" c_%03d.jpg` y júntalos en una hoja (`tile=13x2`). Un brinco se ve como varios cuadros quietos y luego uno movido de golpe. Para algo de 1-2 cuadros, a 60 fps (`fps=60`).
+- **Alto del documento y posición, cuadro a cuadro.** Un `requestAnimationFrame` que guarda `document.documentElement.scrollHeight`, `scrollY` y el `top` de la sección cada vez que cambian. El `PerformanceObserver('layout-shift')` **no ve** lo que cambia fuera de la pantalla, y justo eso es lo que brinca cuando la persona llega.
+- **Teléfono lento de verdad:** en Playwright, `Emulation.setCPUThrottlingRate` ×4-×6 y `Network.emulateNetworkConditions` (~1,5 MB/s, 60 ms). Así llegas «antes» que el 3D o las fotos, como en un celular real.
+- **Estado interno por cuadro** (si el código expone algo para revisión: posición, escala, ángulo de cada objeto). Mira qué se mueve en el medio segundo después de aparecer.
+- **Movimiento tras aparecer:** capturas cada ~0,12 s de la zona, convertidas a gris, y la diferencia media entre capturas seguidas (`ImageChops.difference`). Quieto ≈ 0,05; un latigazo da 0,3-1,5. **Esconde antes los botones y avisos que aparecen con fundido**: si no, confundes su animación con la del 3D.
+- **Teclado:** el emulador no tiene el teclado del iPhone. Para probar tu lógica, sustituye `window.visualViewport` por un objeto falso (`{offsetTop:0, height:470, addEventListener(){}, …}` con `Object.defineProperty`). El teclado real solo se confirma en el iPhone o en Safari del Simulador.
+
+### Latigazo al aparecer un 3D o canvas (foto de carga → 3D)
+**Qué se ve:** al cambiar la foto de carga por el 3D, algo «da un latigazo»: se mueve, gira, se mece o se ve doble medio segundo.
+**Por qué:** durante el fundido conviven la foto (quieta) y el 3D (que ya empezó a moverse). Causas típicas: (1) un objeto que «sale» o gira por hover/centro todavía va a medias; (2) la física arranca con un empujón (velocidad calculada con la posición anterior aún vacía) o un vaivén que ya va a mitad; (3) una ola o animación de entrada; (4) el tubo/carrusel se acomoda a su sitio después de aparecer.
+**Arreglo:** el 3D tiene que verse **idéntico a la foto en el primer cuadro y quedarse quieto** hasta acabar el fundido.
+- Mientras aún no se ve, pon cada objeto **ya** en su estado final (sin animar) y la física a cero (velocidades, balanceos, «arrastre»).
+- No quites la foto hasta que lo que la foto enseña esté quieto en su sitio (con un tope de ~2,5 s para no esperar para siempre).
+- El vaivén natural, si lo hay, entra poco a poco (rampa de 1-2 s) **después** del fundido.
+- Nada de hover ni de «sale el del centro» hasta acabar el fundido y que la persona mueva el dedo o el ratón.
+- **Mira dónde ocurre el cambio:** si el 3D carga mientras la sección aún no se ve, el cambio pasa fuera de la pantalla y nadie lo nota; en una página **a pantalla completa** pasa delante de la persona. Revisa las dos.
+
+### La página brinca al llegar a una sección
+**Qué se ve:** bajando, al llegar a una sección todo sube o baja 20-40 px de golpe.
+**Por qué:** algo se **inserta o cambia de alto tarde** (un aviso que el JS mueve debajo de un bloque, una foto sin tamaño, una fuente que llega y cambia de línea un título).
+**Arreglo:** aparta el sitio desde el HTML (un hueco invisible del mismo alto que luego se **reemplaza** por lo de verdad, `aspect-ratio`/`width`/`height` en fotos). Compruébalo con el alto del documento cuadro a cuadro: no debe cambiar al llegar.
+
+### El teclado se abre solo (toque fantasma del iPhone)
+**Qué se ve:** «a veces» al abrir una ficha o panel se abre el teclado sin tocar ningún campo.
+**Por qué:** en iOS, el toque que abre el panel llega ~0,3 s después también como **clic** en lo que quede debajo del dedo. Si justo ahí aparece un campo de texto, se enfoca. Por eso es «a veces»: depende de dónde tocó.
+**Arreglo:** al abrir el panel desde fuera, que no reciba toques ~0,5 s (`pointer-events:none` en una clase que se quita sola). El teclado solo se abre cuando la persona toca el campo.
+
+### El teclado del iPhone baja toda la página / el panel brinca
+**Qué se ve:** al tocar un campo, la página se va hasta abajo y desaparece todo; o el panel sube de más y baja; o lo que hay encima (una foto, un 3D) crece y encoge.
+**Por qué:** Safari desplaza la página para enseñar el campo. Si el campo está dentro de algo **pegado** (`sticky`/`fixed`), nunca se acerca y Safari sigue bajando. Además, mientras sale el teclado, Safari mueve su propia vista (`visualViewport`) y cualquier cálculo que lo persiga oscila. Y si otro elemento se coloca «encima del panel», al subir el panel se reacomoda.
+**Arreglo (campos dentro de paneles pegados o fijos):**
+- Con el dedo, en `touchend` sobre el campo (solo si fue un toque, < 10 px de movimiento): `preventDefault()` y `campo.focus({ preventScroll: true })`. La página no se mueve.
+- Sube **el panel** (con `transform`) lo justo para que el campo quede encima del teclado: `visualViewport.offsetTop + visualViewport.height` es lo visible. Mide **solo con el teclado ya fuera** (150 ms sin `resize`), que **solo suba** mientras escribes, con un tope arriba que se calcula una vez (incluye lo que sobresale del panel, como una tarjeta), y que baje al cerrar el teclado.
+- Lo que se coloca respecto al panel (un 3D encima, una foto) debe **ignorar esa subida**, o crecerá y encogerá con cada tecla.
+- Mientras el teclado está abierto (y ~1 s después), no cierres paneles «porque la página se movió», y al cerrarlo deja la página donde estaba.
+- Campos con `font-size` ≥ 16 px (si no, zoom). La barra «Autorrellenar contacto» de iOS es del sistema: no se quita.
+
+### Panel abierto que se queda encima al seguir bajando
+**Qué se ve:** abres una ficha o un panel dentro de una sección, sigues bajando y el panel se queda flotando encima de la siguiente sección.
+**Arreglo:** si con el panel abierto la sección se ve menos de ~55 %, ciérralo. Pero **no** en el primer segundo tras abrirlo (la página puede estar acomodándose), **ni** con el teclado abierto, **ni** con una ventana encima abierta.
+
+### Una ventana (modal) que «se esconde y se pierde»
+**Qué se ve:** abres una ventana (guardar imagen, compartir) y al moverse la página se va hacia arriba con todo.
+**Por qué:** `position: fixed` dentro de un contenedor con `transform`, `filter`, `will-change` o dentro de una sección con posición propia **deja de ser fijo a la pantalla**: se fija a ese contenedor.
+**Arreglo:** crea la ventana directamente en `document.body` (con la clase que lleve sus estilos), fija y encima de todo, y **bloquea el scroll de la página** mientras está abierta (`overflow:hidden` en `html` y `preventDefault` de `touchmove`/`wheel` sobre la ventana). Al cerrarla, todo vuelve como estaba. Compruébalo deslizando encima: la página debe moverse 0 px.
+
+### Dejar el dedo apoyado selecciona toda la sección
+**Qué se ve:** con el dedo apoyado en un 3D, galería o carrusel, iOS selecciona toda la zona como texto y sale «Copiar · Consultar · Traducir».
+**Arreglo:** en esa zona, `-webkit-user-select:none; user-select:none; -webkit-touch-callout:none; -webkit-tap-highlight-color:transparent`, y en el canvas `contextmenu` → `preventDefault()` en táctil. Deja seleccionables los campos de texto (`input, textarea { user-select:text }`) y la imagen que se quiera guardar con el dedo (`-webkit-touch-callout:default`).
+
+### Al deslizar, los objetos «salen y se esconden» muy rápido
+**Qué se ve:** en un carrusel o tubo, el objeto del centro sale hacia delante y vuelve a cada paso, más rápido que el fondo, y se siente nervioso.
+**Arreglo:** en táctil, que salga **solo al ir despacio o al frenar** (umbral de velocidad con margen para que no parpadee) y a un ritmo más calmado que con el ratón (~30 % más lento). El fondo y los objetos se mueven juntos; lo que cansa es lo que entra y sale.
+
+### Al abrir algo, todo se traba un segundo (3D en el teléfono)
+**Por qué:** en el mismo segundo se juntan varias cosas pesadas: cambiar la resolución del canvas (reasignar el lienzo), una animación de aviso y subir texturas nuevas a la gráfica.
+**Arreglo:** escalónalas: primero la animación, después el cambio de resolución y ~20 cuadros más tarde las texturas. En teléfonos de 3×, 2,5× se ve casi igual de nítido con ~30 % menos píxeles. Una animación que «se salta» porque coincide con un tirón tampoco se ve: no la juntes con nada pesado.
+
+### Una foto que tarda en salir al abrir una ficha
+**Qué se ve:** la tarjeta o ficha aparece vacía medio segundo y luego llega la foto.
+**Arreglo:** cuando lo principal ya cargó (en un rato libre: `requestIdleCallback`), baja en segundo plano las fotos que se van a pedir (de 3 en 3, `fetchPriority='low'`) y **guarda cada imagen ya decodificada** (`img.decode()`); al pasar el ratón o el dedo, la de ese elemento con prioridad. La foto de la ficha con `fetchpriority="high"`. Mide: tras unos segundos, la foto debe salir en el primer cuadro.
+
+### Animación de aviso (la que enseña que algo se puede girar o deslizar)
+Si solo sale «hasta la primera vez que la persona lo hace», quien prueba la página muchas veces cree que se rompió. Mejor: que salga **cada vez** que se abre, corta (~1,5 s, cada vez menos), y que se pare en cuanto la persona toca.
+
+### Compartir y guardar una imagen en el teléfono
+- **iPhone:** una web **no puede guardar directo en Fotos**. Un enlace «Descargar» (`<a download>`) abre un visor raro de archivos de Safari. Mejor un solo botón **«Guardar o compartir»** con `navigator.share({ files: [archivo] })` (la hoja trae «Guardar imagen» → Fotos) y el aviso «Mantén el dedo sobre la imagen para guardarla en Fotos».
+- Comparte **solo el archivo**: con texto, iOS puede ignorar los archivos.
+- La miniatura de arriba de la hoja de compartir sale como **icono genérico** cuando el archivo viene de una web (ni con JPEG ni con PNG): es un límite de Safari. No lo persigas; JPEG pesa menos.
+- **Compu y Android:** «Descargar» sí funciona; deja los dos botones.
+- Antes: `navigator.canShare({ files: [archivo] })`.
+
+### Quitar el fondo de una foto en el navegador (sin que pese más)
+Con un modelo chico de segmentación (p. ej. el de selfies de MediaPipe, ~250 KB) se mejora mucho con reglas, sin otro modelo:
+- Segmenta la foto **y su espejo** y promedia las dos máscaras (bordes más estables).
+- **Filtro guiado** con la luz de la foto (radio ~1/75 del lado, eps ~6e-4): el borde se pega al pelo y a los hombros.
+- Quita **manchas sueltas** (componentes < 12 % del mayor) y tapa **agujeritos** dentro de la persona (< 0,4 % de la foto, que no toquen el borde).
+- **Limpia el halo:** en el borde, mezcla el color con el de la persona de al lado, no con el del fondo.
+- Empieza a bajar el modelo **cuando la persona toca el botón**, mientras elige la foto.
+- **No** corrijas «por color» (fondo contra persona): se come las mangas blancas sobre fondo blanco.
+- Pruébalo con 10 fotos variadas (estudio, exterior, grupo, póster, sin persona) lado a lado: antes / después.

@@ -4,6 +4,8 @@ Una skill de Claude que abre tu página en **15 dispositivos a la vez** (7 celul
 
 Revisa las **dos formas** en que la gente abre tu página en el iPhone: en el navegador y **como app desde el icono de inicio** (desde iOS 26, «Agregar a Inicio» abre así cualquier página). Ahí detecta y arregla la franja de la hora que no se rellena del color de tu cabecera, el reloj encima del título y la barra de abajo que no llega hasta el borde.
 
+También revisa que **se sienta fluida**, no solo que funcione: que nada brinque al llegar a una sección, que un 3D no dé latigazo al aparecer, que el teclado del iPhone no se abra solo ni baje toda la página, que las ventanas de guardar o compartir no se pierdan al moverte, y que compartir una imagen funcione bien en iPhone y Android.
+
 Incluye una **mini guía interactiva** de unos 5 minutos (3 pasos) que te acompaña mientras revisas tu primera página.
 
 Hecha por [@dakexplica](https://www.tiktok.com/@dakexplica) · Gratis.

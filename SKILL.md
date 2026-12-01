@@ -128,6 +128,8 @@ Prueba siempre, en al menos un teléfono, una tableta y la compu:
 
 Para casos más finos usa `Sesion` como módulo de Python (ejemplo en el docstring de `tocar.py`). Para revisar un estado concreto (una ficha abierta, un modal), si la página acepta parámetros en la URL (`?abrir=…`), pásalos con `revisar.py --ruta "/?abrir=…"`.
 
+**Que se sienta fluido, no solo que funcione:** brincos al llegar a una sección, latigazo al aparecer un 3D, teclado que se abre solo o baja toda la página, ventanas que se van con el scroll, dedo apoyado que selecciona todo, fotos que tardan en una ficha… Nada de eso sale en una captura. Cómo encontrarlo (video de la persona cuadro a cuadro, alto del documento por cuadro, CPU frenada, teclado simulado) y cómo arreglarlo: `references/arreglos.md`, «Fluidez en el teléfono». Si la persona dice «se siente trabado», pídele un video de la pantalla del celular.
+
 **Secciones 3D o interactivas:** recetas y casos reales en `references/arreglos.md`. Lo más importante: prueba la rueda **con el bloque cortado** (medio fuera de la pantalla); prueba **dentro y fuera** del bloque; desliza **rápido** con el dedo; abre la ficha y mira que el botón de compra se vea también acostado y en una laptop de 768 px de alto; mide `renderer.info` (la Mac siempre va rápido y no te va a avisar); revisa las animaciones **cuadro a cuadro**; abre y cierra varias veces y comprueba que todo vuelve a su sitio. Y **nunca subas si la revisión de sintaxis falla** (en un `for … && subir`, el `&&` solo mira el último archivo: usa `node --check a.mjs || exit 1` por archivo), ni pongas un comentario `//` a media línea.
 
 ## 5 · Clasificar: arreglo directo o preguntar

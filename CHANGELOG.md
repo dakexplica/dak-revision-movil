@@ -1,5 +1,14 @@
 # Qué cambió
 
+## 1.2.0
+- Revisa que tu página **se sienta fluida** en el celular, no solo que funcione: brincos al llegar a una sección, latigazo al aparecer un 3D (también a pantalla completa), objetos que salen y se esconden muy rápido al deslizar, y tirones al abrir algo.
+- El **teclado del iPhone**: que no se abra solo (el «toque fantasma»), que no baje toda la página cuando el campo está en algo pegado, y que el panel suba una sola vez sin que lo de encima crezca y encoja.
+- **Ventanas que se pierden** al mover la página (guardar, compartir) y paneles que se quedan encima de la siguiente sección.
+- **Dedo apoyado** que seleccionaba toda la zona como texto.
+- **Compartir y guardar imágenes:** en iPhone un solo botón «Guardar o compartir» y guardar con el dedo apoyado; en compu y Android, «Descargar».
+- Fotos que tardaban en salir al abrir una ficha, y cómo quitar mejor el fondo de una foto en el navegador sin que pese más.
+- Cómo encontrar todo esto: el video de tu pantalla cuadro a cuadro, medir si la página brinca, celular lento simulado y teclado simulado.
+
 ## 1.1.0
 - Revisa tu página también **como app desde el icono de inicio** del iPhone (desde iOS 26 «Agregar a Inicio» abre así cualquier página). Te avisa si arriba la franja de la hora no sale del color de tu cabecera, si el reloj tapa el título o si la barra de abajo no llega hasta el borde, y lo arregla sin cambiar tu diseño.
 - Avisa si la barra de navegación de abajo depende del alto de la pantalla (en Safari la tapa su barra flotante) o si no deja espacio a la rayita de gestos.

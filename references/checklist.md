@@ -44,6 +44,11 @@
 - [ ] `position: fixed` y el teclado: en Safari una barra fija de abajo puede subirse encima del teclado o quedarse flotando en medio.
 - [ ] Hover pegajoso: en iPhone el primer toque activa el `:hover` y a veces hay que tocar dos veces. Los menús que abren con hover deben abrir también al tocar.
 - [ ] `background-attachment: fixed` no funciona en iOS (el fondo se ve estirado o borroso).
+- [ ] **Toque fantasma:** al abrir un panel o ficha tocando algo, ¿se abre el teclado solo «a veces»? El mismo toque llega como clic a lo que aparece debajo del dedo.
+- [ ] **Teclado dentro de algo pegado o fijo:** al tocar un campo de un panel `sticky`/`fixed`, la página no debe irse hasta abajo, ni el panel subir y bajar, ni lo de encima crecer y encoger.
+- [ ] **Dedo apoyado:** en un 3D, galería o carrusel no se selecciona la zona como texto ni sale «Copiar · Consultar».
+- [ ] **Ventanas encima (guardar, compartir):** fijas a la pantalla aunque estén dentro de una sección con posición propia, y la página quieta debajo.
+- [ ] **Compartir una imagen:** en iPhone, «Guardar o compartir» (sin «Descargar») y guardar con el dedo apoyado; en compu y Android, «Descargar».
 - [ ] Pase final en **Safari real** con el Simulador (`safari-real.md`) cuando la página tenga formularios, barras fijas, pantalla completa, video o 3D.
 - [ ] **Como app desde el icono de inicio** (desde iOS 26 cualquier página agregada al inicio se abre así): arriba, la franja de la hora bien rellena y nada debajo del reloj; abajo, la barra de navegación pegada al fondo, sin hueco y arriba de la rayita de gestos; el icono con fondo sólido. Se comprueba en `safari-real.md`, «Modo app», y tras cada cambio hay que borrar y volver a agregar el icono.
 
@@ -82,6 +87,8 @@
 - [ ] El botón "atrás" del navegador funciona (en una sola página con estados, no saca a la persona).
 - [ ] Carruseles: se pueden deslizar con el dedo **y** tienen otra forma de avanzar (puntos o flechas grandes) para quien no sabe que se desliza.
 - [ ] Nada depende solo de **hover** ni de **doble clic** ni de **clic derecho**.
+- [ ] **Fluidez** (ver `arreglos.md`, «Fluidez en el teléfono»): al llegar a una sección nada brinca (alto del documento quieto); al aparecer un 3D nada da latigazo (tampoco a pantalla completa, donde el cambio pasa delante); un panel abierto se cierra si la persona sigue bajando; lo que sale al deslizar va calmado; al abrir algo no se juntan cambios pesados en el mismo segundo; las fotos de una ficha ya están cuando se abre.
+- [ ] Si la persona dice «se siente trabado / raro»: pídele **un video de la pantalla del celular** y míralo cuadro a cuadro.
 
 ## 8. Velocidad y datos móviles
 
