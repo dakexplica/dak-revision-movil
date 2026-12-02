@@ -21,7 +21,9 @@ Las rutas de abajo usan `<skill>` = la carpeta donde está instalada esta skill 
 python3 <skill>/scripts/paso0.py
 ```
 
-Revisa Python 3.9+, Playwright, el navegador Chromium de Playwright, Pillow y ffmpeg (este último solo para videos). Si falta algo, **explícale a la persona en una frase qué es y para qué sirve, y pide permiso antes de instalar nada**. Con su sí: `python3 <skill>/scripts/paso0.py --instalar` (instala solo lo que falta: `pip install --user playwright pillow` y `python3 -m playwright install chromium`; para ffmpeg da el comando de su sistema, no lo instala solo). Si dice que no, explica qué partes no van a funcionar y sigue con lo que sí.
+Revisa Python 3.9+, Playwright, el navegador Chromium de Playwright, Pillow y ffmpeg (este último solo para videos). Si falta algo, **explícale a la persona en una frase qué es y para qué sirve, y pide permiso antes de instalar nada** ("todo es gratis, se bajan unos 150 MB una sola vez, 1 a 3 minutos, y no toca tu Python"). Con su sí: `python3 <skill>/scripts/paso0.py --instalar`. Instala solo lo que falta en un espacio propio de la skill (`~/.dakexplica/entorno-revision-movil`), así funciona también con el Python de Homebrew o de Linux que no deja instalar paquetes («externally-managed-environment»); los scripts lo encuentran solos, con cualquier `python3`. Para ffmpeg da el comando de su sistema, no lo instala solo. El navegador con ventana (solo para páginas con login, `sesion.py`) va aparte y con permiso: `paso0.py --con-ventana` (~170 MB). Si dice que no, explica qué partes no van a funcionar y sigue con lo que sí.
+
+**Freno de gasto: todo es gratis y corre en su compu.** Nunca uses servicios de pago ni en la nube para revisar (BrowserStack, LambdaTest, Sauce Labs, granjas de dispositivos, APIs con costo) ni le pidas a la persona crear cuentas o llaves. Si alguna vez algo costara dinero o créditos, primero dile qué es, cuánto cuesta y pide permiso; sin su sí, no se usa.
 
 **La mini guía (solo se ofrece una vez).** Al empezar, revisa si existe `~/.dakexplica/dak-revision-movil.json`:
 - **Si no existe**, es la primera vez (pasa igual si la instalaron con el mensaje de la ficha, con el comando a secas o si te piden algo directo como «revisa mi página»). Antes de cualquier otra cosa, ofrécela **con botones y todo lo importante dentro de la pregunta** (en la app, el texto previo a un botón se resume):
@@ -91,7 +93,9 @@ python3 <skill>/scripts/revisar.py <url | archivo.html | carpeta> \
 - Lo que el visitante no ve se ignora solo: la barra de vista previa de Shopify, la de admin y los textos solo para lectores de pantalla.
 - Revisa **cada página importante**, no solo la portada: producto, carrito, formulario, ficha (`--ruta` repetido).
 
-Sale: `hoja.png` (todas las pantallas lado a lado), `informe.md` (problemas agrupados por gravedad y en qué dispositivos), y por dispositivo `pantalla.png`, `completa.png`, `marcado.png` (la completa con los problemas numerados en rojo/naranja) y `datos.json`.
+Revisa varias pantallas a la vez (hasta 4, según la compu; `--a-la-vez 1` para 3D muy pesados). Al terminar imprime `RESULTADO: N de 15 pantallas bien` y lo más grave en palabras simples: eso es lo primero que le cuentas a la persona.
+
+Sale: `hoja.png` (el veredicto: cada pantalla con marco verde si está bien o rojo si tiene errores, agrupadas en celulares, tabletas y compus, el marcador «N de 15 bien» y lo más grave; es la imagen que le enseñas a la persona), `informe.md` (empieza con «En resumen» en palabras simples; luego los problemas agrupados por gravedad y en qué dispositivos), y por dispositivo `pantalla.png`, `completa.png`, `marcado.png` (la completa con los problemas numerados en rojo/naranja) y `datos.json`.
 
 ## 3 · MIRAR las capturas (no te lo saltes)
 
@@ -160,9 +164,9 @@ python3 <skill>/scripts/comparar.py /tmp/revision-movil/<proyecto>/antes /tmp/re
 python3 <skill>/scripts/tocar.py <lo mismo> --pasos pasos.json --dispositivos rapido,plegable,iphone-acostado,ipad-acostado --salida …/tocar-despues
 ```
 
-Tiempos aproximados en una Mac reciente: `revisar.py` completo, 1-2 min (3D: 3-4 min); `tocar.py` ~20-40 s **por dispositivo**. Mientras iteras usa `rapido`; para el pase final, los 8 de arriba, y en segundo plano si dura más de 2 minutos.
+Tiempos aproximados en una Mac reciente (revisa hasta 4 a la vez): `revisar.py` completo, 15-30 s (3D: 1-2 min); `rapido`, ~5-10 s; `tocar.py` con 4 aparatos, ~10-20 s. Mientras iteras usa `rapido`; para el pase final, los 8 de arriba, y en segundo plano si dura más de 2 minutos.
 
-`comparar.py` dice qué se resolvió, qué sigue y qué es **NUEVO** (un arreglo que rompió otra cosa: arréglalo antes de entregar) y arma `antes-despues.png`. Vuelve a **mirar** las capturas del después.
+`comparar.py` dice qué se resolvió, qué sigue y qué es **NUEVO** (un arreglo que rompió otra cosa: arréglalo antes de entregar) y arma `antes-despues-claro.png` (la que se enseña: 4 aparatos en pareja ANTES | DESPUÉS, verde o rojo, con el marcador «1 de 4 bien → 4 de 4 bien» y cuántos errores menos) y `antes-despues.png` (todas, para ti). Vuelve a **mirar** las capturas del después.
 
 **Safari de verdad (iPhone/iPad, solo en Mac con Xcode):** el script usa el motor de Chrome. Safari tiene sus manías (barras que se esconden, teclado, `position: fixed`, video, 3D). Si la página tiene formularios, barras fijas, secciones a pantalla completa, video o 3D, o si el problema era de iPhone, haz el pase final en el **Simulador de iOS con Safari real**: `scripts/safari.py <url> --apagar` y, para tocar ahí, `references/safari-real.md`. Si no hay Xcode, dilo en la entrega como "no probado en Safari real".
 
@@ -191,7 +195,7 @@ Lo que no pude comprobar: (si aplica — p. ej. "no lo probé en Safari real, so
 
 Si la usan desde el icono de inicio: (si aplica) "En tu iPhone quita el icono y vuelve a agregarlo (Safari → … → Compartir → Agregar a Inicio): iOS solo lee estos cambios al agregarla."
 
-Antes / después: [ruta de antes-despues.png o hoja.png]
+Antes / después: [muestra antes-despues-claro.png (o hoja.png si no hubo arreglos) y di el marcador: «de N a 15 de 15 bien»]
 ```
 
 Si un aviso viene del tema o de la plantilla base y no de lo que se construyó, dilo aparte: arreglarlo podría tocar todo el sitio. Si escondiste algo que estaba roto (una imagen o un video que no existe), dilo: esconderlo no lo arregla. Si el proyecto se despliega, vuelve a correr `revisar.py --dispositivos rapido` contra la URL de producción: un cambio no está hecho hasta verse bien ahí.
@@ -201,6 +205,7 @@ Si un aviso viene del tema o de la plantilla base y no de lo que se construyó, 
 | Archivo | Para qué |
 |---|---|
 | `scripts/paso0.py` | Revisa lo que necesita la skill y, con permiso, instala lo que falta |
+| `scripts/entorno.py` | Que cada script encuentre lo que instaló el Paso 0 (con cualquier `python3`) |
 | `scripts/version.py` | Aviso silencioso de versión nueva (solo habla si hay una; `--omitir X` = «ahora no») |
 | `version.json` · `CHANGELOG.md` | La versión instalada y qué cambió en cada una |
 | `scripts/revisar.py` | Medir en 15 dispositivos: capturas, problemas, informe |
@@ -229,9 +234,11 @@ Si un aviso viene del tema o de la plantilla base y no de lo que se construyó, 
 | Su página ya se ve bien en las 15 | No inventa problemas: lo celebra y, para enseñar cómo arregla, usa la de ejemplo sin tocar la suya |
 | Solo tiene el link (Wix, Squarespace, editor de Shopify, o no tiene el código) | Revisa todo; como no puede editar, le da la lista de cambios en palabras simples y dónde se hacen en su editor (o para mandársela a quien la lleve) |
 | Pide «revisa mi página» sin decir cuál | Le pide el link o la carpeta en una línea y le ofrece la de ejemplo |
-| No tiene Playwright ni el navegador | El Paso 0 le explica qué es cada cosa y pide permiso antes de instalar (~150 MB, un par de minutos) |
+| No tiene Playwright ni el navegador | El Paso 0 le explica qué es cada cosa y pide permiso antes de instalar (gratis, ~150 MB, 1 a 3 minutos) |
+| Su Python es de Homebrew o de un Linux nuevo («externally-managed-environment») | No pasa nada: el Paso 0 instala en un espacio propio de la skill y los scripts lo usan solos. En Linux sin `venv`, le da el comando para agregarlo (`sudo apt install python3-venv`) |
+| Pregunta si cuesta algo | Todo es gratis y corre en su compu; nunca usa servicios de pago ni le pide cuentas o llaves (ver «Freno de gasto») |
 | Mac nueva: al correr `python3` la Mac pide "herramientas de desarrollo" | Le explica que es normal, que acepte la instalación de Apple (gratis, unos minutos) y que avise cuando termine; luego sigue con el Paso 0 |
-| Windows | Usa `python` o `py` si no existe `python3`; el Safari real no aplica (es solo de Mac) y se lo dice |
+| Windows | Usa `python` o `py` si no existe `python3`; las imágenes salen con la letra de Windows (Arial/Segoe); el Safari real no aplica (es solo de Mac) y se lo dice |
 | Usa la app de Claude (claude.ai), no Claude Code | Le dice claro que la revisión en 15 pantallas necesita Claude Code (abre navegadores en su compu). Lo que sí puede ahí: revisar una captura o imagen que suba (`revisar_archivo.py`, si su chat permite correr código) |
 | Su página tiene login | Se abre una ventana para que entre la persona; Claude nunca escribe su contraseña |
 | La usa como app desde el icono de inicio del iPhone (o su equipo la tiene así) | Revisa las dos formas: en el navegador y como app (Safari real, «Modo app»). Si no tiene Mac con Xcode, igual lee del código lo que falla en ese modo, lo arregla y le dice cómo comprobarlo en su iPhone: quitar el icono y volver a agregarlo |

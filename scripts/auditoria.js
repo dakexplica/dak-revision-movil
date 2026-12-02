@@ -84,11 +84,11 @@
   // ---------- 1. Meta viewport ----------
   const meta = document.querySelector('meta[name="viewport"]');
   const metaTxt = meta ? meta.getAttribute("content") || "" : "";
-  if (!meta) {
+  if (!meta && esTactil) {   // en una compu la etiqueta no cambia nada: no se cuenta como error ahí
     add({ id: "viewport-falta", gravedad: "error", titulo: "Falta la etiqueta viewport",
       detalle: 'Sin <meta name="viewport" content="width=device-width, initial-scale=1"> el celular dibuja la página como si fuera una compu de 980 px y la encoge: todo se ve diminuto.' });
-  } else {
-    if (!/width\s*=\s*device-width/.test(metaTxt))
+  } else if (meta) {
+    if (esTactil && !/width\s*=\s*device-width/.test(metaTxt))
       add({ id: "viewport-ancho", gravedad: "error", titulo: "El viewport no usa width=device-width", detalle: `content="${metaTxt}"` });
     if (esTactil && /user-scalable\s*=\s*(no|0)|maximum-scale\s*=\s*1(\.0)?\b/.test(metaTxt))
       add({ id: "viewport-sin-zoom", gravedad: "aviso", titulo: "La página bloquea el zoom con los dedos",
@@ -146,6 +146,9 @@
     const t = textoPropio(el);
     if (t.length < 2 || !visible(el)) continue;
     const cs = getComputedStyle(el);
+    // Botón de icono con el texto escondido a propósito (text-indent enorme, letra 0, texto transparente): no está cortado
+    if (Math.abs(parseFloat(cs.textIndent) || 0) > 300 || parseFloat(cs.fontSize) < 2 ||
+        /rgba\(.*,\s*0\)$|transparent/.test(cs.color) || el.scrollWidth > el.clientWidth * 8 + 200) continue;
     const recortaX = /(hidden|clip)/.test(cs.overflowX) && el.scrollWidth > el.clientWidth + 2 && cs.textOverflow !== "ellipsis";
     const recortaY = /(hidden|clip)/.test(cs.overflowY) && el.scrollHeight > el.clientHeight + 4 && !cs.webkitLineClamp?.match(/\d/);
     if (recortaX || recortaY) {
@@ -172,15 +175,31 @@
       if (lab && visible(lab)) continue; // el label agranda el área tocable
     }
     objetivos.push({ el, b });
-    if (!esTactil) continue;
+  }
+  // Si la página está encogida (zoom out), lo que mide 40px en el código se ve mucho más chico en la pantalla real.
+  const escala = window.innerWidth > W + 2 ? W / window.innerWidth : 1;
+  // WCAG 2.5.8: un objetivo de menos de 24px vale si tiene aire (un círculo de 24px en su centro no toca a otro).
+  const conAire = (o) => {
+    const cx = (o.b.left + o.b.right) / 2, cy = (o.b.top + o.b.bottom) / 2;
+    return !objetivos.some((x) => {
+      if (x === o || x.el.contains(o.el) || o.el.contains(x.el)) return false;
+      const px = Math.max(x.b.left, Math.min(cx, x.b.right)), py = Math.max(x.b.top, Math.min(cy, x.b.bottom));
+      return Math.hypot(px - cx, py - cy) < 12;
+    });
+  };
+  for (const o of (esTactil ? objetivos : [])) {
+    const { el, b } = o;
     const minimo = plataforma === "android" ? 48 : 44;
-    if (b.width < 24 || b.height < 24) {
+    const w = b.width * escala, h = b.height * escala;
+    const texto = recortaTexto((el.innerText || el.getAttribute("aria-label") || el.value || "").trim(), 40);
+    const medida = `${Math.round(w)}×${Math.round(h)}px` + (escala < 1 ? " en la pantalla (la página está encogida)" : "");
+    if ((w < 24 || h < 24) && !(escala === 1 && conAire(o) && w >= 16 && h >= 16)) {
       add({ id: "toque-muy-chico", gravedad: "error", titulo: "Botón/link/campo casi imposible de tocar",
-        detalle: `${Math.round(b.width)}×${Math.round(b.height)}px (mínimo cómodo ${minimo}×${minimo}px). "${recortaTexto((el.innerText || el.getAttribute("aria-label") || el.value || "").trim(), 40)}"`,
+        detalle: `${medida} (mínimo cómodo ${minimo}×${minimo}px). "${texto}"`,
         selector: selectorDe(el), rect: r(el) });
-    } else if (b.width < minimo - 4 || b.height < minimo - 4) {
+    } else if (w < minimo - 4 || h < minimo - 4) {
       add({ id: "toque-chico", gravedad: "aviso", titulo: "Botón/link/campo chico para el dedo",
-        detalle: `${Math.round(b.width)}×${Math.round(b.height)}px; en ${plataforma === "android" ? "Android" : "iPhone"} lo cómodo es ${minimo}×${minimo}px. "${recortaTexto((el.innerText || el.getAttribute("aria-label") || el.value || "").trim(), 40)}"`,
+        detalle: `${medida}; en ${plataforma === "android" ? "Android" : "iPhone"} lo cómodo es ${minimo}×${minimo}px. "${texto}"`,
         selector: selectorDe(el), rect: r(el) });
     }
   }

@@ -18,7 +18,7 @@ Arreglar al final cuesta el triple que construir bien desde el principio. Mientr
 12. **Ligero**: fotos en WebP/AVIF a la medida, el 3D con `pixelRatio ≤ 2`, y los videos de fondo en versión móvil.
 
 ## Mientras construyes
-- Cada vez que termines una sección, corre `revisar.py --dispositivos rapido` (unos 15 segundos) y mira la hoja. Detectar un problema en una sección cuesta un minuto; detectarlo al final cuesta una tarde.
+- Cada vez que termines una sección, corre `revisar.py --dispositivos rapido` (unos 5 a 10 segundos) y mira la hoja. Detectar un problema en una sección cuesta un minuto; detectarlo al final cuesta una tarde.
 - Si el diseño viene de una referencia de escritorio (captura de compu, web de Awwwards), **decide tú la versión de teléfono antes de programar**: qué se apila, qué se esconde, qué se vuelve carrusel. Si eso cambia el contenido, pregúntale al usuario al principio, no al final.
 
 ## Para video (HyperFrames / Remotion / otras herramientas de video)

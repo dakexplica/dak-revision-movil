@@ -29,15 +29,18 @@ Uso:
 
 Siempre termina con código 0: un "error" aquí es un hallazgo, no una falla del script.
 """
-import site as _site, sys as _sys
-if _site.getusersitepackages() not in _sys.path:  # que encuentre lo que instaló el Paso 0, aunque corran python3 -I
-    _sys.path.append(_site.getusersitepackages())
+import os as _os, sys as _sys
+_sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__)))
+import entorno  # noqa: E402  (encuentra lo que instaló el Paso 0, esté donde esté)
+if __name__ == "__main__":
+    entorno.preparar(("playwright", "PIL"))
 import argparse
 import datetime as dt
 import functools
 import http.server
 import json
 import os
+import queue
 import re
 import socket
 import sys
@@ -52,8 +55,10 @@ from dispositivos import DISPOSITIVOS, resolver, contexto_playwright, args_naveg
 
 try:
     from playwright.sync_api import sync_playwright, TimeoutError as PWTimeout
-except ImportError:
-    raise SystemExit("Falta Playwright para Python: pip3 install playwright && python3 -m playwright install chromium")
+except ImportError:          # comparar.py usa este archivo sin necesitar Playwright
+    sync_playwright = None
+    class PWTimeout(Exception):
+        pass
 
 AUDITORIA_JS = (AQUI / "auditoria.js").read_text(encoding="utf-8")
 
@@ -180,15 +185,31 @@ def webkit_disponible(pw):
         return False
 
 
-def fuente(tam):
+FUENTES = {
+    True: ["/System/Library/Fonts/Supplemental/Arial Bold.ttf", "/Library/Fonts/Arial Bold.ttf",
+           "C:/Windows/Fonts/arialbd.ttf", "C:/Windows/Fonts/segoeuib.ttf",
+           "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", "/usr/share/fonts/TTF/DejaVuSans-Bold.ttf",
+           "/System/Library/Fonts/Helvetica.ttc"],
+    False: ["/System/Library/Fonts/Supplemental/Arial.ttf", "/Library/Fonts/Arial.ttf",
+            "C:/Windows/Fonts/arial.ttf", "C:/Windows/Fonts/segoeui.ttf",
+            "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", "/usr/share/fonts/TTF/DejaVuSans.ttf",
+            "/System/Library/Fonts/Helvetica.ttc"],
+}
+
+
+@functools.lru_cache(maxsize=64)
+def fuente(tam, negrita=True):
+    """Letra para las imágenes, en Mac, Windows y Linux (antes en Windows salía diminuta)."""
     from PIL import ImageFont
-    for f in ["/System/Library/Fonts/Supplemental/Arial Bold.ttf", "/System/Library/Fonts/Helvetica.ttc",
-              "/Library/Fonts/Arial.ttf"]:
+    for f in FUENTES[negrita] + FUENTES[not negrita]:
         try:
             return ImageFont.truetype(f, tam)
         except Exception:
             pass
-    return ImageFont.load_default()
+    try:
+        return ImageFont.load_default(size=tam)
+    except TypeError:
+        return ImageFont.load_default()
 
 
 COMPLETA_PREP_JS = """() => {
@@ -395,56 +416,158 @@ def marcar(carpeta: Path, datos):
         (carpeta / "datos.json").write_text(json.dumps(datos, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
-def hoja(resultados, salida: Path, nombre_archivo="hoja.png", alto_obj=640):
-    """Todas las capturas 'pantalla.png' lado a lado, misma altura, con su nombre."""
+CORTO = {"iphone-se": "iPhone SE", "iphone": "iPhone", "iphone-max": "iPhone Pro Max", "android-chico": "Android chico",
+         "android": "Android grande", "plegable": "plegable", "iphone-acostado": "iPhone acostado",
+         "ipad-mini": "iPad mini", "ipad": "iPad", "ipad-acostado": "iPad horizontal", "tablet-android": "Galaxy Tab",
+         "laptop-chica": "laptop 1366", "macbook-air": "MacBook Air", "macbook-pro": "MacBook Pro", "monitor": "monitor grande"}
+GRUPO_TXT = {"telefono": ("celular", "celulares"), "tableta": ("tableta", "tabletas"), "compu": ("compu", "compus")}
+VERDE, ROJO, TINTA, GRIS, PAPEL = (22, 163, 74), (226, 61, 46), (11, 13, 18), (107, 114, 128), (244, 245, 247)
+
+
+def n_errores(d):
+    return sum(1 for x in d.get("hallazgos", []) if x["gravedad"] == "error")
+
+
+def donde(claves, todas):
+    """['iphone','android',…] → 'los 7 celulares y el iPad' (en palabras de todos los días)."""
+    claves = [c for c in claves if c in DISPOSITIVOS]
+    if set(claves) >= set(todas) and len(todas) > 3:
+        return f"las {len(todas)} pantallas"
+    partes, resto = [], list(claves)
+    for tipo, (uno, varios) in GRUPO_TXT.items():
+        del_tipo = [c for c in todas if DISPOSITIVOS[c][5] == tipo]
+        if len(del_tipo) > 1 and set(del_tipo) <= set(resto):
+            partes.append(f"los {len(del_tipo)} {varios}" if tipo != "tableta" else f"las {len(del_tipo)} {varios}")
+            resto = [c for c in resto if c not in del_tipo]
+    partes += [CORTO.get(c, c) for c in resto]
+    if len(partes) > 4:
+        return f"{len(claves)} pantallas"
+    return partes[0] if len(partes) == 1 else ", ".join(partes[:-1]) + " y " + partes[-1]
+
+
+def problemas_principales(resultados, n=3):
+    """Los errores agrupados por tipo (no por elemento), del que pega en más pantallas al que menos."""
+    por_id = {}
+    for _, d in resultados:
+        for hz in d.get("hallazgos", []):
+            if hz["gravedad"] != "error":
+                continue
+            g = por_id.setdefault(hz["id"], {"titulo": hz["titulo"], "disp": set(), "selectores": set(), "ej": hz})
+            g["disp"].add(d["clave"])
+            g["selectores"].add(hz.get("selector", ""))
+    # la causa de fondo primero (sin viewport, todo lo demás sale chico y de lado)
+    prioridad = {"carga-fallida": 0, "pantalla-vacia": 0, "viewport-falta": 1, "viewport-ancho": 1,
+                 "pagina-encogida": 2, "scroll-horizontal": 2, "contenido-cortado": 3, "desborda-ancho": 3}
+    for i, g in por_id.items():
+        g["id"] = i
+    orden = sorted(por_id.values(), key=lambda g: (-len(g["disp"]), prioridad.get(g["id"], 5), -len(g["selectores"])))
+    return orden[:n] if n else orden
+
+
+def frase_problema(g, todas):
+    cuantos = len([x for x in g["selectores"] if x])
+    t = g["titulo"]
+    if cuantos > 1:
+        t = f"{t} ({cuantos} elementos)"
+    return f"{t}: en {donde(sorted(g['disp'], key=list(DISPOSITIVOS).index), todas)}"
+
+
+def hoja(resultados, salida: Path, nombre_archivo="hoja.png", url=""):
+    """La hoja del veredicto: cada pantalla con su marco verde (bien) o rojo (con errores), agrupadas en
+    celulares / tabletas / compus, el marcador «N de 15 bien» y lo más grave en palabras simples."""
     try:
         from PIL import Image, ImageDraw
     except ImportError:
         return None
-    piezas = []
-    for carp, dat in resultados:
-        f = carp / "pantalla.png"
-        if not f.exists():
-            continue
-        im = Image.open(f).convert("RGB")
-        esc = alto_obj / im.height
-        im = im.resize((max(1, int(im.width * esc)), alto_obj))
-        errores = sum(1 for x in dat.get("hallazgos", []) if x["gravedad"] == "error")
-        piezas.append((im, (dat['nombre'], f"{dat['ancho']}×{dat['alto']}"), errores))
-    if not piezas:
+    if not resultados:
         return None
-    ancho_max = 2600
-    filas, fila, ancho = [], [], 0
-    for p in piezas:
-        if fila and ancho + p[0].width + 24 > ancho_max:
-            filas.append(fila)
-            fila, ancho = [], 0
-        fila.append(p)
-        ancho += p[0].width + 24
-    if fila:
+    todas = [d["clave"] for _, d in resultados]
+    bien = sum(1 for _, d in resultados if n_errores(d) == 0 and not d.get("carga_fallida"))
+    ANCHO_MAX, M, ALTO = 2560, 56, {"telefono": 600, "tableta": 520, "compu": 400}
+    secciones = []
+    for tipo, (_, varios) in GRUPO_TXT.items():
+        piezas = []
+        for carp, d in resultados:
+            f = carp / "pantalla.png"
+            if d.get("tipo") != tipo or not f.exists():
+                continue
+            im = Image.open(f).convert("RGB")
+            alto = ALTO[tipo] if im.width <= im.height else int(ALTO[tipo] * 0.62)
+            im = im.resize((max(1, int(im.width * alto / im.height)), alto))
+            piezas.append((im, d))
+        if piezas:
+            secciones.append((varios.capitalize(), piezas))
+    # repartir cada sección en filas
+    G = 30
+    filas_por_sec = []
+    for titulo, piezas in secciones:
+        filas, fila, ancho = [], [], 0
+        for p in piezas:
+            if fila and ancho + p[0].width + G > ANCHO_MAX - 2 * M:
+                filas.append(fila); fila, ancho = [], 0
+            fila.append(p); ancho += p[0].width + G
         filas.append(fila)
-    W = max(sum(p[0].width + 24 for p in fl) for fl in filas) + 24
-    H = len(filas) * (alto_obj + 84) + 24
-    lienzo = Image.new("RGB", (W, H), (236, 236, 240))
-    d = ImageDraw.Draw(lienzo)
-    ft = fuente(16)
-    fc = fuente(14)
-    y = 24
-    for fl in filas:
-        x = 24
-        for im, (nombre, medida), err in fl:
-            # el nombre se corta al ancho de su captura para que no se encime con la de al lado
-            n = nombre
-            while n and d.textlength(n, font=ft) > im.width:
-                n = n[:-2]
-            d.text((x, y), n if n == nombre else n.rstrip() + "…", fill=(20, 20, 20), font=ft)
-            d.text((x, y + 20), medida + (f"  ·  {err} error(es)" if err else ""), fill=(200, 20, 20) if err else (90, 90, 95), font=fc)
-            lienzo.paste(im, (x, y + 62))
-            d.rectangle([x - 1, y + 61, x + im.width, y + 62 + im.height], outline=(160, 160, 170))
-            x += im.width + 24
-        y += alto_obj + 84
+        filas_por_sec.append((titulo, filas))
+    W = max(sum(p[0].width + G for p in fl) - G for _, fls in filas_por_sec for fl in fls) + 2 * M
+    W = max(W, 1500)
+    principales = problemas_principales(resultados)
+    CAB, PIE_NOMBRE, SEC = 250, 92, 70
+    H = CAB + sum(SEC + sum(max(p[0].height for p in fl) + PIE_NOMBRE + 26 for fl in fls) for _, fls in filas_por_sec)
+    H += 110 + 64 * max(1, len(principales)) + 40
+    L = Image.new("RGB", (W, H), PAPEL)
+    d = ImageDraw.Draw(L)
+    # cabecera
+    d.text((M, 46), "Tu página en " + (f"{len(todas)} pantallas" if len(todas) > 1 else "1 pantalla"), fill=TINTA, font=fuente(64))
+    sub = (url[:90] + ("…" if len(url) > 90 else "")) + f"   ·   {dt.datetime.now():%d/%m/%Y %H:%M}"
+    d.text((M, 132), sub, fill=GRIS, font=fuente(28, False))
+    marcador = f"{bien} de {len(todas)} bien"
+    fm = fuente(54)
+    wm = d.textlength(marcador, font=fm)
+    col = VERDE if bien == len(todas) else ROJO
+    d.rounded_rectangle([W - M - wm - 64, 46, W - M, 146], 50, fill=col)
+    d.text((W - M - wm - 32, 66), marcador, fill=(255, 255, 255), font=fm)
+    y = CAB
+    for titulo, filas in filas_por_sec:
+        d.text((M, y), titulo.upper(), fill=GRIS, font=fuente(30))
+        y += SEC
+        for fl in filas:
+            x, alto_fila = M, max(p[0].height for p in fl)
+            for im, dat in fl:
+                e = n_errores(dat)
+                ok = e == 0 and not dat.get("carga_fallida")
+                c = VERDE if ok else ROJO
+                d.rounded_rectangle([x - 9, y - 9, x + im.width + 9, y + im.height + 9], 22, fill=c)
+                L.paste(im, (x, y))
+                ny = y + im.height + 22
+                nombre = CORTO.get(dat["clave"], dat["clave"])
+                fn = fuente(28)
+                while d.textlength(nombre, font=fn) > im.width + 10 and fn.size > 16:
+                    fn = fuente(fn.size - 2)
+                d.text((x, ny), nombre, fill=TINTA, font=fn)
+                estado = "Bien" if ok else (f"{e} error" + ("es" if e != 1 else "")) if e else "No cargó"
+                d.text((x, ny + 36), estado, fill=c, font=fuente(26))
+                x += im.width + G
+            y += alto_fila + PIE_NOMBRE + 26
+    # lo más grave
+    y += 10
+    d.text((M, y), "LO MÁS GRAVE" if principales else "RESULTADO", fill=GRIS, font=fuente(30))
+    y += 56
+    if not principales:
+        d.text((M, y), "Nada roto: se ve y se usa bien en todas. Igual mira las capturas por si algo se ve feo.", fill=VERDE, font=fuente(34))
+    for i, g in enumerate(principales, 1):
+        d.ellipse([M, y + 2, M + 44, y + 46], fill=ROJO)
+        d.text((M + 14 if i < 10 else M + 6, y + 6), str(i), fill=(255, 255, 255), font=fuente(30))
+        txt = frase_problema(g, todas)
+        ft = fuente(34, False)
+        while d.textlength(txt, font=ft) > W - 2 * M - 70 and len(txt) > 20:
+            txt = txt[:-2]
+        if txt != frase_problema(g, todas):
+            txt = txt.rstrip() + "…"
+        d.text((M + 64, y + 4), txt, fill=TINTA, font=ft)
+        y += 64
+    L = L.crop((0, 0, W, min(H, y + 40)))
     destino = salida / nombre_archivo
-    lienzo.save(destino)
+    L.save(destino, optimize=True)
     return destino
 
 
@@ -453,38 +576,69 @@ ORDEN = {"error": 0, "aviso": 1, "info": 2}
 
 
 def informe(resultados, salida: Path, url, ruta):
-    lineas = [f"# Revisión multi-dispositivo — {ruta or '/'}", "",
-              f"- Página: {url}", f"- Fecha: {dt.datetime.now():%Y-%m-%d %H:%M}",
-              f"- Dispositivos: {len(resultados)}", ""]
+    todas = [d["clave"] for _, d in resultados]
+    bien = [d["clave"] for _, d in resultados if n_errores(d) == 0 and not d.get("carga_fallida")]
+    mal = [c for c in todas if c not in bien]
+    principales = problemas_principales(resultados, n=5)
+    lineas = [f"# Revisión en {len(resultados)} pantallas — {ruta or '/'}", "",
+              f"- Página: {url}", f"- Fecha: {dt.datetime.now():%Y-%m-%d %H:%M}", ""]
+    # En resumen (para contarle a la persona, en palabras simples)
+    lineas += ["## En resumen", "", f"**{len(bien)} de {len(todas)} pantallas bien** (sin errores)."]
+    if bien:
+        lineas.append(f"- ✓ Bien: {donde(bien, todas)}.")
+    if mal:
+        lineas.append(f"- ✗ Con errores: {donde(mal, todas)}.")
+    if principales:
+        lineas += ["", "**Lo más grave** (de lo que pega en más pantallas a lo que menos):"]
+        lineas += [f"{i}. {frase_problema(g, todas)}." for i, g in enumerate(principales, 1)]
+    else:
+        lineas += ["", "No encontré nada roto que se pueda medir. Igual mira las capturas: los números no ven si algo se ve feo o encimado."]
+    tel = next((d for _, d in resultados if d.get("tipo") == "telefono"), None)
+    if tel and (tel.get("peso") or {}).get("bytes"):
+        lineas.append(f"\nPeso de la página en celular: {kb(tel['peso']['bytes'])} · tardó {tel.get('carga_s', '?')} s en cargar aquí (con wifi).")
+    lineas.append("")
     # Resumen por dispositivo
-    lineas += ["## Resumen por dispositivo", "",
-               "| Dispositivo | Medida | Motor | Errores | Avisos | Peso | Consola |", "|---|---|---|---|---|---|---|"]
+    lineas += ["## Por pantalla", "",
+               "| Pantalla | Medida | Motor | Errores | Avisos | Peso | Consola |", "|---|---|---|---|---|---|---|"]
     for carp, d in resultados:
-        e = sum(1 for x in d["hallazgos"] if x["gravedad"] == "error")
+        e = n_errores(d)
         a = sum(1 for x in d["hallazgos"] if x["gravedad"] == "aviso")
-        lineas.append(f"| {d['nombre']} | {d['ancho']}×{d['alto']} | {d['motor']} | {e} | {a} | "
+        lineas.append(f"| {'✓' if d['clave'] in bien else '✗'} {d['nombre']} | {d['ancho']}×{d['alto']} | {d['motor']} | {e} | {a} | "
                       f"{kb((d.get('peso') or {}).get('bytes'))} | {len(d['consola'])} |")
     lineas.append("")
-    # Agrupar mismo problema en varios dispositivos
+    # Agrupar: mismo problema en varios dispositivos; y si un tipo sale en muchos elementos, uno solo con ejemplos
     grupos = {}
     for carp, d in resultados:
         for hz in d["hallazgos"]:
             k = (hz["id"], hz.get("selector", ""))
             g = grupos.setdefault(k, {"hz": hz, "disp": []})
             g["disp"].append(d["clave"] + (f" [#{hz['marca']}]" if hz.get("marca") else ""))
+    por_id = {}
+    for (i, sel), g in grupos.items():
+        por_id.setdefault(i, []).append(g)
     for grav in ("error", "aviso", "info"):
-        items = [g for g in grupos.values() if g["hz"]["gravedad"] == grav]
+        items = [gs for gs in por_id.values() if gs[0]["hz"]["gravedad"] == grav]
         if not items:
             continue
         titulo = {"error": "🔴 Errores (arreglar)", "aviso": "🟠 Avisos (revisar)", "info": "🔵 Para saber"}[grav]
         lineas += [f"## {titulo}", ""]
-        items.sort(key=lambda g: (-len(g["disp"]), g["hz"]["id"]))
-        for g in items:
-            hz = g["hz"]
-            sel = f" — `{hz['selector']}`" if hz.get("selector") else ""
-            lineas.append(f"- **{hz['titulo']}**{sel}")
-            lineas.append(f"  - {hz['detalle']}")
-            lineas.append(f"  - En: {', '.join(g['disp'])}")
+        items.sort(key=lambda gs: (-max(len(g["disp"]) for g in gs), gs[0]["hz"]["id"]))
+        for gs in items:
+            gs.sort(key=lambda g: -len(g["disp"]))
+            if len(gs) > 3:   # muchos elementos con el mismo problema: uno solo, con 3 ejemplos
+                disp = sorted({x.split(" [")[0] for g in gs for x in g["disp"]}, key=list(DISPOSITIVOS).index)
+                lineas.append(f"- **{gs[0]['hz']['titulo']}** — {len(gs)} elementos")
+                for g in gs[:3]:
+                    lineas.append(f"  - `{g['hz'].get('selector', '')}` — {g['hz']['detalle']}")
+                lineas.append(f"  - …y {len(gs) - 3} más (todos marcados en `marcado.png`)")
+                lineas.append(f"  - En: {', '.join(disp)}")
+                continue
+            for g in gs:
+                hz = g["hz"]
+                sel = f" — `{hz['selector']}`" if hz.get("selector") else ""
+                lineas.append(f"- **{hz['titulo']}**{sel}")
+                lineas.append(f"  - {hz['detalle']}")
+                lineas.append(f"  - En: {', '.join(g['disp'])}")
         lineas.append("")
     # Consola y archivos rotos
     errs = {}
@@ -512,13 +666,13 @@ def informe(resultados, salida: Path, url, ruta):
         if v:
             lineas.append(f"- {k}: {v}")
     lineas += ["", "Pruébalo con `scripts/tocar.py` en un teléfono, una tableta y la compu.", "",
-               "## 📁 Archivos", "", "- `hoja.png` — todas las pantallas lado a lado",
+               "## 📁 Archivos", "", "- `hoja.png` — el veredicto: cada pantalla con marco verde (bien) o rojo (errores) y lo más grave",
                "- `<dispositivo>/pantalla.png` — lo que se ve al abrir",
                "- `<dispositivo>/completa.png` — la página entera",
                "- `<dispositivo>/marcado.png` — la página entera con los problemas numerados",
                "- `<dispositivo>/datos.json` — todo lo medido", ""]
     (salida / "informe.md").write_text("\n".join(lineas), encoding="utf-8")
-    resumen = {d["clave"]: {"errores": sum(1 for x in d["hallazgos"] if x["gravedad"] == "error"),
+    resumen = {d["clave"]: {"errores": n_errores(d),
                             "avisos": sum(1 for x in d["hallazgos"] if x["gravedad"] == "aviso"),
                             "ids": sorted({x["id"] for x in d["hallazgos"]})} for _, d in resultados}
     (salida / "resumen.json").write_text(json.dumps(resumen, ensure_ascii=False, indent=2), encoding="utf-8")
@@ -526,6 +680,47 @@ def informe(resultados, salida: Path, url, ruta):
 
 
 # ---------------------------------------------------------------- main
+def _trabajador(cola, base_por_ruta, args, resultados, candado, avisos):
+    """Un navegador propio por hilo (Playwright no se comparte entre hilos): así se revisan varias pantallas a la vez."""
+    with sync_playwright() as pw:
+        navegadores = {"chromium": pw.chromium.launch(args=args_navegador())}
+        if args.motor in ("auto", "webkit"):
+            try:
+                navegadores["webkit"] = pw.webkit.launch()
+            except Exception:
+                if args.motor == "webkit":
+                    with candado:
+                        avisos.add("WebKit no está instalado: python3 -m playwright install webkit")
+                elif not args._solo_compus:
+                    with candado:
+                        avisos.add("iPhone/iPad se miden con el motor de Chrome (WebKit de Playwright no está instalado; "
+                                   "para Safari real usa safari.py).")
+        while True:
+            try:
+                ruta, c, url, carpeta = cola.get_nowait()
+            except queue.Empty:
+                break
+            t = time.time()
+            try:
+                d = revisar_dispositivo(pw, navegadores, c, url, carpeta, args)
+                if d.get("carga_fallida"):
+                    with candado:
+                        print(f"  ↻ {c}: la carga falló o la pantalla salió vacía; reintento una vez…", flush=True)
+                    d = revisar_dispositivo(pw, navegadores, c, url, carpeta, args)
+            except Exception as e:
+                with candado:
+                    print(f"  ✗ {c}: {str(e)[:300]}", flush=True)
+                continue
+            e = n_errores(d)
+            a = sum(1 for x in d["hallazgos"] if x["gravedad"] == "aviso")
+            with candado:
+                resultados[(ruta, c)] = (carpeta, d)
+                print(f"  {'✓' if not e else '✗'} {c:16} {d['ancho']}×{d['alto']:<5} {d['motor']:8} "
+                      f"errores {e:2}  avisos {a:2}  consola {len(d['consola'])}  ({time.time()-t:.1f}s)", flush=True)
+        for b in navegadores.values():
+            b.close()
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("objetivo")
@@ -542,52 +737,59 @@ def main():
     ap.add_argument("--cookies", default="dejar", choices=["dejar", "rechazar"],
                     help="rechazar = pulsa 'Rechazar' en el banner de cookies antes de medir (la opción más privada)")
     ap.add_argument("--esperar-a", dest="esperar_a", help="expresión JS que debe ser verdadera antes de medir, p. ej. \"window.escenaLista === true\"")
+    ap.add_argument("--a-la-vez", dest="a_la_vez", type=int, default=0,
+                    help="cuántas pantallas se revisan a la vez (por defecto según la compu, máx. 4; 1 = una por una, para 3D pesados)")
     args = ap.parse_args()
+    if sync_playwright is None:
+        raise SystemExit(entorno.mensaje_falta("Playwright (el navegador con el que se revisa)"))
 
     base, _ = resolver_objetivo(args.objetivo)
     claves = resolver(args.dispositivos)
+    args._solo_compus = all(DISPOSITIVOS[c][4] != "ios" for c in claves)
+    if args._solo_compus and args.motor == "auto":
+        args.motor = "chromium"
     salida_raiz = Path(args.salida or f"revision-movil/{dt.datetime.now():%Y-%m-%d_%H%M%S}").expanduser().resolve()
     rutas = args.ruta or [None]
+    a_la_vez = args.a_la_vez or max(1, min(4, (os.cpu_count() or 2) // 2))
+    a_la_vez = max(1, min(a_la_vez, len(claves) * len(rutas)))
 
-    with sync_playwright() as pw:
-        navegadores = {"chromium": pw.chromium.launch(args=args_navegador())}
-        if args.motor in ("auto", "webkit") and any(DISPOSITIVOS[c][4] == "ios" for c in claves):
-            if webkit_disponible(pw):
-                navegadores["webkit"] = pw.webkit.launch()
-            elif args.motor == "webkit":
-                raise SystemExit("WebKit no está instalado: python3 -m playwright install webkit")
-            else:
-                print("  (iPhone/iPad se miden con el motor de Chrome: WebKit de Playwright no está instalado. "
-                      "Para Safari real usa safari.py.)", flush=True)
-        informes = []
-        for ruta in rutas:
-            url = urljoin(base, ruta.lstrip("/")) if ruta else base
-            salida = salida_raiz / slug(ruta) if len(rutas) > 1 else salida_raiz
-            salida.mkdir(parents=True, exist_ok=True)
-            print(f"\n▶ {url}\n  guardando en {salida}", flush=True)
-            resultados = []
-            for c in claves:
-                t = time.time()
-                try:
-                    d = revisar_dispositivo(pw, navegadores, c, url, salida / c, args)
-                    if d.get("carga_fallida"):
-                        print(f"  ↻ {c}: la carga falló o la pantalla salió vacía; reintento una vez…", flush=True)
-                        d = revisar_dispositivo(pw, navegadores, c, url, salida / c, args)
-                except Exception as e:
-                    print(f"  ✗ {c}: {e}", flush=True)
-                    continue
-                resultados.append((salida / c, d))
-                e = sum(1 for x in d["hallazgos"] if x["gravedad"] == "error")
-                a = sum(1 for x in d["hallazgos"] if x["gravedad"] == "aviso")
-                print(f"  {'✓' if not e else '✗'} {c:16} {d['ancho']}×{d['alto']:<5} {d['motor']:8} "
-                      f"errores {e:2}  avisos {a:2}  consola {len(d['consola'])}  ({time.time()-t:.1f}s)", flush=True)
-            h = hoja(resultados, salida)
-            inf = informe(resultados, salida, url, ruta)
-            informes.append(inf)
-            print(f"  hoja:    {h}\n  informe: {inf}")
-        for b in navegadores.values():
-            b.close()
-    print("\nListo. Lee el informe y MIRA las capturas: los números no ven si algo se ve encimado o feo.")
+    cola, plan = queue.Queue(), []
+    for ruta in rutas:
+        url = urljoin(base, ruta.lstrip("/")) if ruta else base
+        salida = salida_raiz / slug(ruta) if len(rutas) > 1 else salida_raiz
+        salida.mkdir(parents=True, exist_ok=True)
+        plan.append((ruta, url, salida))
+        for c in claves:
+            cola.put((ruta, c, url, salida / c))
+    inicio = time.time()
+    print(f"\n▶ {plan[0][1]}" + (f" (+{len(plan) - 1} páginas más)" if len(plan) > 1 else "") +
+          f"\n  {len(claves)} pantallas, {a_la_vez} a la vez · guardando en {salida_raiz}", flush=True)
+    resultados, candado, avisos = {}, threading.Lock(), set()
+    hilos = [threading.Thread(target=_trabajador, args=(cola, None, args, resultados, candado, avisos), daemon=True)
+             for _ in range(a_la_vez)]
+    for h in hilos:
+        h.start()
+    for h in hilos:
+        h.join()
+    for a in sorted(avisos):
+        print(f"  ({a})")
+    if any("WebKit no está instalado: python3" in a for a in avisos):
+        raise SystemExit(1)
+
+    for ruta, url, salida in plan:
+        res = [resultados[(ruta, c)] for c in claves if (ruta, c) in resultados]
+        if not res:
+            print(f"\n  ✗ No se pudo revisar {url} en ninguna pantalla.")
+            continue
+        h = hoja(res, salida, url=url)
+        inf = informe(res, salida, url, ruta)
+        todas = [d["clave"] for _, d in res]
+        bien = [d["clave"] for _, d in res if n_errores(d) == 0 and not d.get("carga_fallida")]
+        print(f"\n  RESULTADO{' ' + ruta if ruta else ''}: {len(bien)} de {len(todas)} pantallas bien")
+        for i, g in enumerate(problemas_principales(res), 1):
+            print(f"   {i}. {frase_problema(g, todas)}")
+        print(f"  hoja:    {h}\n  informe: {inf}")
+    print(f"\nListo en {time.time() - inicio:.0f} s. Lee el informe y MIRA las capturas: los números no ven si algo se ve encimado o feo.")
 
 
 def _aviso_version():

@@ -13,7 +13,7 @@ Hecha por [@dakexplica](https://www.tiktok.com/@dakexplica) · Gratis.
 ## Lo que necesitas
 - **Claude Code** (o la app de Claude con skills).
 - **Python 3.9 o más nuevo.**
-- Playwright y su navegador Chromium, y Pillow. No te preocupes: la skill revisa si los tienes y, **con tu permiso**, instala lo que falte.
+- Playwright y su navegador Chromium, y Pillow. No te preocupes: la skill revisa si los tienes y, **con tu permiso**, instala lo que falte (gratis, unos 150 MB, en un espacio propio que no toca tu Python).
 - Opcional: **ffmpeg** (para revisar videos) y **Xcode** en Mac (para probar en el Safari real de iPhone y iPad).
 
 ## Instálala
@@ -40,25 +40,26 @@ También puedes actualizarla tú cuando quieras: dile a Claude «actualiza la sk
 ## Comprueba que funciona
 
 ```
-Usando la skill dak-revision-movil, revisa la página de ejemplo de la skill en los 15 dispositivos.
+Usando la skill dak-revision-movil, revisa la página de ejemplo de la skill
 ```
 
-Debes ver una hoja con tu página en 15 pantallas, los problemas marcados en rojo y un resumen de qué se ve mal y dónde.
+En menos de un minuto debes ver la hoja con las 15 pantallas (verde = bien, rojo = con errores), el marcador «4 de 15 bien» y lo más grave en palabras simples.
 
 ## Lo que te entrega
-- `hoja.png`: tu página en las 15 pantallas, lado a lado.
+- `hoja.png`: el veredicto de un vistazo: tus 15 pantallas con marco verde (bien) o rojo (con errores), el marcador «N de 15 bien» y lo más grave en palabras simples.
 - Capturas de cada dispositivo con los problemas numerados.
 - Un informe en español: qué se ve mal, en qué aparatos y cómo arreglarlo.
 - Los arreglos hechos en tu código (lo obvio) y la pregunta para lo que cambia tu diseño.
-- Un antes y después.
+- Un antes y después claro: cada aparato ANTES | DESPUÉS, con el marcador («1 de 4 bien → 4 de 4 bien») y cuántos errores menos.
 
 ## Qué es gratis y qué cuesta
-La skill es gratis. Corre en tu compu con herramientas gratis (Python, Playwright). Usa tu plan de Claude como cualquier otra conversación.
+La skill es gratis. Corre en tu compu con herramientas gratis (Python, Playwright): nada de servicios de pago ni en la nube, ni cuentas o llaves. Si algún día algo costara, Claude te lo dice antes y te pide permiso. Usa tu plan de Claude como cualquier otra conversación.
 
 ## ¿Algo falla?
 - **"Falta Playwright" o "no se abre el navegador":** dile a Claude «corre el Paso 0» y acepta instalar lo que falta.
 - **Mi página tiene login:** dile «la página tiene login»; se abre una ventana para que entres tú (Claude nunca escribe tu contraseña).
-- **La revisión tarda:** la completa tarda 1–2 min (con 3D, 3–4). Para ir rápido mientras arreglas: «revísala solo en los rápidos».
+- **La revisión tarda:** la completa tarda menos de un minuto (con 3D, 1–2). Para ir rápido mientras arreglas: «revísala solo en los rápidos» (unos segundos).
+- **Mi Python dice «externally-managed-environment»** (Homebrew, Linux): no pasa nada, el Paso 0 instala en un espacio propio de la skill sin tocar tu Python.
 - **La tengo agregada al inicio del iPhone y arriba o abajo se ve mal:** dile «la uso como app desde el icono de inicio». Claude la revisa en ese modo, la arregla y te recuerda quitar el icono y volver a agregarlo (el iPhone solo lee esos cambios al agregarla).
 - **Quiero la guía otra vez:** «ábreme la guía».
 

@@ -4,7 +4,7 @@
 
 ## 1 · Bienvenida (tu PRIMER mensaje, antes de cualquier botón o comando)
 
-**Regla dura:** lo primero que ve la persona es esta bienvenida, como mensaje propio, y **con ella TERMINAS tu turno** (nada de botones ni comandos después en ese mismo turno). En la app de Claude, el texto que va justo antes de un botón se resume en una línea y la bienvenida se pierde. Nada de narrar lo que haces ni hablar de la persona en tercera persona ("Llevo la revisión…", "ya confirmé que…", "para Derek"). El Paso 0 corre después y en silencio.
+**Regla dura:** lo primero que ve la persona es esta bienvenida, como mensaje propio, y **con ella TERMINAS tu turno** (nada de botones ni comandos después en ese mismo turno). En la app de Claude, el texto que va justo antes de un botón se resume en una línea y la bienvenida se pierde. Nada de narrar lo que haces ni hablar de la persona en tercera persona ("Llevo la revisión…", "ya confirmé que…", "para [nombre]"). El Paso 0 corre después y en silencio.
 
 **ACCIÓN:** escribe este mensaje (con tus palabras, sin quitar ninguna parte):
 
@@ -76,9 +76,9 @@ Usando la skill dak-revision-movil, revisa mi página
 python3 <skill>/scripts/revisar.py <link o carpeta> --salida /tmp/revision-movil/guia/antes
 ```
 
-**Antes de correrla, avisa** (texto visible): "Va. La estoy abriendo en 7 celulares, 4 tabletas y 4 compus, y tomo una captura de cada una. Tarda como un minuto."
+**Antes de correrla, avisa** (texto visible): "Va. La estoy abriendo en 7 celulares, 4 tabletas y 4 compus, y tomo una captura de cada una. Tarda menos de un minuto."
 
-**ACCIÓN:** muestra `hoja.png` (Read) y, si hay errores, `iphone/marcado.png`.
+**ACCIÓN:** muestra `hoja.png` (Read): es el veredicto de un vistazo (marco verde = bien, rojo = con errores, el marcador «N de 15 bien» y lo más grave). Si hay errores, mira tú también `iphone/marcado.png`. Para el mensaje usa las líneas `RESULTADO` de la salida.
 
 ## 5 · Lo que encontré (MENSAJE obligatorio que CIERRA el turno)
 
@@ -88,7 +88,8 @@ python3 <skill>/scripts/revisar.py <link o carpeta> --salida /tmp/revision-movil
 >
 > **Resultado**
 > - Lo que te preocupaba ([objetivo]): [cómo salió eso, primero que nada]
-> - ✓ [N] pantallas bien: [dónde, en una línea: "en las compus y en el iPad se ve perfecta"]
+> - **[N] de 15 pantallas bien** (el marcador de la hoja)
+> - ✓ Bien: [dónde, en una línea: "en las compus y en el iPad se ve perfecta"]
 > - ✗ [N] con problemas: [dónde: "en los 7 celulares y en la tableta chica"]
 > - Lo más grave: [como lo vive la gente: "en el iPhone el título se corta y el botón no se ve completo"]
 > - Lo que vi yo mirando (el script no lo marca): [1 cosa, si hay]

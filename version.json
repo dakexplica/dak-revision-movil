@@ -1,6 +1,6 @@
 {
   "skill": "dak-revision-movil",
   "repo": "dakexplica/dak-revision-movil",
-  "version": "1.2.0",
-  "novedades": "Ahora también revisa que se sienta fluido en el celular: brincos al llegar, latigazos al cargar, el teclado del iPhone, ventanas que se pierden, compartir imágenes y más."
+  "version": "1.3.0",
+  "novedades": "Revisa 3 veces más rápido, el resultado se entiende de un vistazo (verde/rojo y «N de 15 bien») y se instala sin problemas también con el Python de Homebrew o Linux."
 }

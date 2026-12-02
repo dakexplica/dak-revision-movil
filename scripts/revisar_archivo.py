@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
-import site as _site, sys as _sys
-if _site.getusersitepackages() not in _sys.path:  # que encuentre lo que instaló el Paso 0, aunque corran python3 -I
-    _sys.path.append(_site.getusersitepackages())
+import os as _os, sys as _sys
+_sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__)))
+import entorno  # noqa: E402  (encuentra lo que instaló el Paso 0, esté donde esté)
+if __name__ == "__main__":
+    entorno.preparar(("PIL",))
 import os
 """revisar_archivo.py — revisa VIDEOS, IMÁGENES y PDFs para que se vean bien en el celular.
 

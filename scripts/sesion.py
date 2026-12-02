@@ -12,12 +12,17 @@ Uso:
 El archivo de estado contiene cookies de sesión: guárdalo fuera de cualquier repo
 (p. ej. /tmp/revision-movil/<proyecto>/estado.json) y bórralo al terminar.
 """
-import site as _site, sys as _sys
-if _site.getusersitepackages() not in _sys.path:  # que encuentre lo que instaló el Paso 0, aunque corran python3 -I
-    _sys.path.append(_site.getusersitepackages())
+import os as _os, sys as _sys
+_sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__)))
+import entorno  # noqa: E402  (encuentra lo que instaló el Paso 0, esté donde esté)
+if __name__ == "__main__":
+    entorno.preparar(("playwright",))
 import sys
 from pathlib import Path
-from playwright.sync_api import sync_playwright
+try:
+    from playwright.sync_api import sync_playwright
+except ImportError:
+    raise SystemExit(entorno.mensaje_falta("Playwright (el navegador con el que se revisa)"))
 
 
 def main():
@@ -26,7 +31,11 @@ def main():
     url, destino = sys.argv[1], Path(sys.argv[2]).expanduser().resolve()
     destino.parent.mkdir(parents=True, exist_ok=True)
     with sync_playwright() as pw:
-        nav = pw.chromium.launch(headless=False)
+        try:
+            nav = pw.chromium.launch(headless=False)
+        except Exception:
+            raise SystemExit("Para que entres tú a la página falta el navegador con ventana (unos 170 MB, gratis).\n"
+                             "Pide permiso y córrelo: python3 " + _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "paso0.py") + " --con-ventana")
         ctx = nav.new_context(viewport={"width": 1280, "height": 860})
         page = ctx.new_page()
         page.goto(url)

@@ -49,9 +49,10 @@ python3 <skill>/scripts/revisar.py <la página> --dispositivos rapido --salida /
 python3 <skill>/scripts/comparar.py /tmp/revision-movil/guia/antes /tmp/revision-movil/guia/despues
 ```
 
-**ACCIÓN:** muestra **`antes-despues-claro.png`** (Read): cada aparato en pareja, ANTES y DESPUÉS, en rojo si tiene errores y en verde si quedó bien. (No uses `antes-despues.png` para explicar: es la versión completa y no se entiende de un vistazo.)
+**ACCIÓN:** muestra **`antes-despues-claro.png`** (Read): cada aparato en pareja, ANTES y DESPUÉS, en rojo si tiene errores y en verde si quedó bien, con el marcador arriba («1 de 4 bien → 4 de 4 bien») y cuántos errores menos. (No uses `antes-despues.png` para explicar: es la versión completa y no se entiende de un vistazo.)
 
 **Resultado**
+- [el marcador: «de 1 de 4 a 4 de 4 pantallas bien, 44 errores menos»]
 - iPhone: [N errores] → bien · Android: … · iPad: … · Mac: …
 - Lo que vas a notar: [lo más visible, en una frase, conectado con lo que le preocupaba]
 

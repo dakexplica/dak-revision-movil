@@ -1,5 +1,14 @@
 # Qué cambió
 
+## 1.3.0
+- **3 veces más rápida:** revisa varias pantallas a la vez. Las 15 en unos 20 segundos (antes, 1 a 1½ minutos) y la prueba con el dedo en 4 aparatos en unos 10 (antes, más de 30).
+- **El resultado se entiende de un vistazo:** la hoja ahora marca cada pantalla en verde (bien) o rojo (con errores), las agrupa en celulares, tabletas y compus, pone el marcador «N de 15 bien» y lo más grave en palabras simples. El informe empieza con «En resumen».
+- **Antes y después más claro:** los aparatos lado a lado, con el marcador «1 de 4 bien → 4 de 4 bien» y cuántos errores menos.
+- **Menos falsas alarmas:** ya no marca como error lo que está bien hecho (links de texto con aire alrededor, botones de icono con el texto escondido a propósito, la etiqueta viewport en una compu). En cambio, si la página se ve encogida en el celular, mide los botones al tamaño en que de verdad se ven.
+- **Se instala sin tropiezos:** el Paso 0 instala en un espacio propio de la skill, así funciona también con el Python de Homebrew o de Linux que antes daba «externally-managed-environment». Baja menos (unos 150 MB) y nunca toca tu Python.
+- **Todo gratis, por escrito:** la skill nunca usa servicios de pago ni en la nube, y si algo costara te pregunta antes.
+- En Windows las imágenes ya salen con letra de buen tamaño.
+
 ## 1.2.0
 - Revisa que tu página **se sienta fluida** en el celular, no solo que funcione: brincos al llegar a una sección, latigazo al aparecer un 3D (también a pantalla completa), objetos que salen y se esconden muy rápido al deslizar, y tirones al abrir algo.
 - El **teclado del iPhone**: que no se abra solo (el «toque fantasma»), que no baje toda la página cuando el campo está en algo pegado, y que el panel suba una sola vez sin que lo de encima crezca y encoja.

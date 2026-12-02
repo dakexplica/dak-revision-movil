@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
-import site as _site, sys as _sys
-if _site.getusersitepackages() not in _sys.path:  # que encuentre lo que instaló el Paso 0, aunque corran python3 -I
-    _sys.path.append(_site.getusersitepackages())
+import os as _os, sys as _sys
+_sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__)))
+import entorno  # noqa: E402  (encuentra lo que instaló el Paso 0, esté donde esté)
+if __name__ == "__main__":
+    entorno.preparar(("playwright", "PIL"))
 import os
 """tocar.py — usa la página como una persona con el dedo (o con ratón en la compu).
 
@@ -49,7 +51,9 @@ USO COMO MÓDULO (para pruebas más listas):
 """
 import argparse
 import json
+import queue
 import sys
+import threading
 import time
 from pathlib import Path
 
@@ -57,7 +61,10 @@ AQUI = Path(__file__).resolve().parent
 sys.path.insert(0, str(AQUI))
 from dispositivos import DISPOSITIVOS, resolver, contexto_playwright, args_navegador  # noqa: E402
 from revisar import resolver_objetivo, slug, RECHAZAR_COOKIES_JS  # noqa: E402
-from playwright.sync_api import sync_playwright, TimeoutError as PWTimeout  # noqa: E402
+try:
+    from playwright.sync_api import sync_playwright, TimeoutError as PWTimeout  # noqa: E402
+except ImportError:
+    raise SystemExit(entorno.mensaje_falta("Playwright (el navegador con el que se prueba)"))
 
 ESTADO_JS = """() => ({
   url: location.href,
@@ -146,7 +153,11 @@ class Sesion:
         self.pasos.append({"paso": len(self.pasos) + 1, "accion": accion, "ok": ok, "detalle": detalle,
                            "captura": captura, "nota": nota})
         marca = "✓" if ok else "✗"
-        print(f"    {marca} {accion:38.38} {detalle}", flush=True)
+        linea = f"    {marca} {accion:38.38} {detalle}"
+        if getattr(self, "buffer", None) is not None:
+            self.buffer.append(linea)       # en paralelo: se imprime todo junto al terminar el dispositivo
+        else:
+            print(linea, flush=True)
         return ok
 
     def _estado(self):
@@ -606,21 +617,50 @@ def main():
     ap.add_argument("--estado", help="cookies de sesión guardadas con sesion.py")
     ap.add_argument("--cookies", default="dejar", choices=["dejar", "rechazar"])
     ap.add_argument("--esperar-a", dest="esperar_a", help="expresión JS que debe ser verdadera antes de empezar")
+    ap.add_argument("--a-la-vez", dest="a_la_vez", type=int, default=0,
+                    help="cuántos aparatos se prueban a la vez (por defecto según la compu, máx. 4; 1 = uno por uno)")
     args = ap.parse_args()
 
     url, _ = resolver_objetivo(args.objetivo)
     pasos = json.loads(Path(args.pasos).read_text(encoding="utf-8"))
     salida = Path(args.salida).expanduser().resolve()
-    resultados = []
-    with sync_playwright() as pw:
-        nav = pw.chromium.launch(args=args_navegador())
-        for clave in resolver(args.dispositivos):
-            print(f"\n▶ {DISPOSITIVOS[clave][0]} ({clave})", flush=True)
-            with Sesion(url, clave, salida / clave, pw=pw, navegador=nav, estado=args.estado,
-                        cookies=args.cookies, esperar_a=args.esperar_a) as s:
-                s.ejecutar(pasos)
-                resultados.append(s.resumen())
-        nav.close()
+    claves = resolver(args.dispositivos)
+    a_la_vez = args.a_la_vez or max(1, min(4, (os.cpu_count() or 2) // 2, len(claves)))
+    cola = queue.Queue()
+    for c in claves:
+        cola.put(c)
+    por_clave, candado = {}, threading.Lock()
+
+    def trabajador():
+        # Un Playwright y un navegador por hilo (no se comparten entre hilos): varios aparatos a la vez
+        with sync_playwright() as pw:
+            nav = pw.chromium.launch(args=args_navegador())
+            while True:
+                try:
+                    clave = cola.get_nowait()
+                except queue.Empty:
+                    break
+                buf = []
+                try:
+                    sesion = Sesion(url, clave, salida / clave, pw=pw, navegador=nav, estado=args.estado,
+                                    cookies=args.cookies, esperar_a=args.esperar_a)
+                    sesion.buffer = buf
+                    with sesion as s:
+                        s.ejecutar(pasos)
+                        por_clave[clave] = s.resumen()
+                except Exception as e:
+                    buf.append(f"    ✗ no se pudo probar en este aparato: {str(e)[:200]}")
+                with candado:
+                    print(f"\n▶ {DISPOSITIVOS[clave][0]} ({clave})", flush=True)
+                    print("\n".join(buf), flush=True)
+            nav.close()
+
+    hilos = [threading.Thread(target=trabajador, daemon=True) for _ in range(a_la_vez)]
+    for h in hilos:
+        h.start()
+    for h in hilos:
+        h.join()
+    resultados = [por_clave[c] for c in claves if c in por_clave]
     lineas = ["# Prueba de funcionamiento con el dedo", "", f"- Página: {url}", ""]
     for r in resultados:
         estado = "✅ todo bien" if not r["fallos"] else f"❌ {r['fallos']} fallo(s)"

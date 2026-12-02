@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
-import site as _site, sys as _sys
-if _site.getusersitepackages() not in _sys.path:  # que encuentre lo que instaló el Paso 0, aunque corran python3 -I
-    _sys.path.append(_site.getusersitepackages())
+import os as _os, sys as _sys
+_sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__)))
+import entorno  # noqa: E402  (encuentra lo que instaló el Paso 0, esté donde esté)
+if __name__ == "__main__":
+    entorno.preparar(("PIL",))
 import os
 """comparar.py — antes vs después de arreglar, dispositivo por dispositivo.
 
@@ -159,25 +161,51 @@ def main():
             ims = [im.resize((max(1, int(im.width * AL / im.height)), AL)) for im in ims]
             pares.append((k, ims))
     if pares:
-        ancho_par = lambda ims: ims[0].width + ims[1].width + 30
-        W2 = max(ancho_par(ims) for _, ims in pares) + PAD * 2
-        H2 = 110 + len(pares) * (AL + CAB + 50)
-        cl = Image.new("RGB", (W2, H2), (244, 245, 247)); d2 = ImageDraw.Draw(cl)
-        d2.text((PAD, 30), "Antes y después", fill=(11, 13, 18), font=fuente(44))
-        y = 110
+        # Cada aparato es un bloque ANTES | DESPUÉS; los bloques se acomodan en filas (antes iban uno debajo de otro
+        # y quedaba media imagen vacía). Arriba, el marcador: cuántas pantallas quedaron bien y cuántos errores menos.
+        G, ANCHO_MAX = 60, 2600
+        bloques = []
         for k, (ia, idp) in pares:
-            d2.text((PAD, y), nombres.get(k, k), fill=(11, 13, 18), font=fuente(30)); y += 44
-            x = PAD
-            for im, txt, col, n in ((ia, "ANTES", (226, 61, 46), errores(A, k)), (idp, "DESPUÉS", (22, 163, 74), errores(D, k))):
-                if n is not None: col = (22, 163, 74) if n == 0 else (226, 61, 46)   # el color dice el resultado, no si es antes o después
-                d2.rounded_rectangle([x - 6, y - 6, x + im.width + 6, y + CAB + im.height + 6], 18, fill=col)
-                etiqueta = f"{txt} · " + ("bien" if n == 0 else f"{n} error" + ("es" if n != 1 else "")) if n is not None else txt
-                tam = 30
-                while tam > 16 and d2.textlength(etiqueta, font=fuente(tam)) > im.width - 24: tam -= 2
-                d2.text((x + 12, y + 18 + (30 - tam) // 2), etiqueta, fill=(255, 255, 255), font=fuente(tam))
-                cl.paste(im, (x, y + CAB)); x += im.width + 30
-            y += AL + CAB + 50
-        cl.save(salida / "antes-despues-claro.png")
+            bloques.append((k, ia, idp, ia.width + idp.width + 30))
+        filas, fila, ancho = [], [], 0
+        for bl in bloques:
+            if fila and ancho + bl[3] + G > ANCHO_MAX - 2 * PAD:
+                filas.append(fila); fila, ancho = [], 0
+            fila.append(bl); ancho += bl[3] + G
+        filas.append(fila)
+        W2 = max(sum(bl[3] for bl in fl) + G * (len(fl) - 1) for fl in filas) + PAD * 2
+        W2 = max(W2, 1400)
+        H2 = 210 + len(filas) * (AL + CAB + 110)
+        cl = Image.new("RGB", (W2, H2), (244, 245, 247)); d2 = ImageDraw.Draw(cl)
+        ea = [errores(A, k) or 0 for k, _ in pares]; ed = [errores(D, k) or 0 for k, _ in pares]
+        bien_a, bien_d = sum(1 for x in ea if x == 0), sum(1 for x in ed if x == 0)
+        d2.text((PAD, 36), "Antes y después", fill=(11, 13, 18), font=fuente(60))
+        menos = sum(ea) - sum(ed)
+        sub = (f"{menos} errores menos" if menos > 0 else "Sin errores nuevos" if menos == 0 else f"{-menos} errores más: revisa qué se rompió")
+        d2.text((PAD, 116), sub, fill=(107, 114, 128), font=fuente(32, False))
+        marc = f"{bien_a} de {len(pares)} bien  →  {bien_d} de {len(pares)} bien"
+        fm = fuente(44); wm = d2.textlength(marc, font=fm)
+        col = (22, 163, 74) if bien_d == len(pares) else (226, 61, 46)
+        d2.rounded_rectangle([W2 - PAD - wm - 56, 40, W2 - PAD, 124], 42, fill=col)
+        d2.text((W2 - PAD - wm - 28, 58), marc, fill=(255, 255, 255), font=fm)
+        y = 210
+        for fl in filas:
+            x0 = PAD
+            for k, ia, idp, wb in fl:
+                d2.text((x0, y), nombres.get(k, k), fill=(11, 13, 18), font=fuente(34))
+                x = x0
+                for im, txt, n in ((ia, "ANTES", errores(A, k)), (idp, "DESPUÉS", errores(D, k))):
+                    c = (22, 163, 74) if n == 0 else (226, 61, 46)   # el color dice el resultado, no si es antes o después
+                    yy = y + 52
+                    d2.rounded_rectangle([x - 6, yy - 6, x + im.width + 6, yy + CAB + im.height + 6], 18, fill=c)
+                    etiqueta = f"{txt} · " + ("bien" if n == 0 else f"{n} error" + ("es" if n != 1 else "")) if n is not None else txt
+                    tam = 30
+                    while tam > 16 and d2.textlength(etiqueta, font=fuente(tam)) > im.width - 24: tam -= 2
+                    d2.text((x + 12, yy + 18 + (30 - tam) // 2), etiqueta, fill=(255, 255, 255), font=fuente(tam))
+                    cl.paste(im, (x, yy + CAB)); x += im.width + 30
+                x0 += wb + G
+            y += AL + CAB + 110
+        cl.save(salida / "antes-despues-claro.png", optimize=True)
         print(f"Imagen clara (4 aparatos): {salida / 'antes-despues-claro.png'}")
 
 
