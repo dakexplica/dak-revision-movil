@@ -1,5 +1,8 @@
 # Qué cambió
 
+## 1.3.1
+- **Windows:** el Paso 0 y las revisiones ya no se caen al empezar cuando Claude las corre (la consola de Windows no aceptaba las palomitas ✓ ni las eñes).
+
 ## 1.3.0
 - **3 veces más rápida:** revisa varias pantallas a la vez. Las 15 en unos 20 segundos (antes, 1 a 1½ minutos) y la prueba con el dedo en 4 aparatos en unos 10 (antes, más de 30).
 - **El resultado se entiende de un vistazo:** la hoja ahora marca cada pantalla en verde (bien) o rojo (con errores), las agrupa en celulares, tabletas y compus, pone el marcador «N de 15 bien» y lo más grave en palabras simples. El informe empieza con «En resumen».

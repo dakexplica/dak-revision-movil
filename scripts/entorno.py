@@ -15,6 +15,13 @@ import site
 import subprocess
 import sys
 
+# En Windows, cuando Claude corre el script, la salida va en cp1252: un ✓ o una ñ tumbaba el script.
+for _flujo in (sys.stdout, sys.stderr):
+    try:
+        _flujo.reconfigure(encoding="utf-8", errors="replace")
+    except Exception:
+        pass
+
 ENTORNO = os.path.join(os.path.expanduser("~"), ".dakexplica", "entorno-revision-movil")
 _MARCA = "DAK_REVISION_MOVIL_ENTORNO"
 

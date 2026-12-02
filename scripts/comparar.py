@@ -148,7 +148,7 @@ def main():
     # Imagen clara para explicar a una persona: 4 aparatos clave, cada uno en pareja ANTES | DESPUÉS
     import json as _j
     def errores(carp, k):
-        try: return sum(1 for h in _j.loads((carp / k / "datos.json").read_text())["hallazgos"] if h.get("gravedad") == "error")
+        try: return sum(1 for h in _j.loads((carp / k / "datos.json").read_text(encoding="utf-8"))["hallazgos"] if h.get("gravedad") == "error")
         except Exception: return None
     clave = [k for k in ("iphone", "android-chico", "ipad", "macbook-air") if k in comunes] or comunes[:4]
     nombres = {"iphone": "iPhone", "android-chico": "Android chico", "ipad": "iPad", "macbook-air": "MacBook Air"}

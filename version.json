@@ -1,6 +1,6 @@
 {
   "skill": "dak-revision-movil",
   "repo": "dakexplica/dak-revision-movil",
-  "version": "1.3.0",
-  "novedades": "Revisa 3 veces más rápido, el resultado se entiende de un vistazo (verde/rojo y «N de 15 bien») y se instala sin problemas también con el Python de Homebrew o Linux."
+  "version": "1.3.1",
+  "novedades": "En Windows ya no se cae al empezar (pasaba con las palomitas ✓). Y de la 1.3: 3 veces más rápida, resultado verde/rojo de un vistazo e instalación sin tropiezos."
 }
