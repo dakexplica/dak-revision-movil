@@ -1,5 +1,9 @@
 # Qué cambió
 
+## 1.3.2
+- **Aviso de versión más transparente:** solo lee el `version.json` público de esta skill en github.com/dakexplica, no manda ningún dato tuyo y lo explica al principio del script. Ya no guarda nada más que la fecha de revisión (y la versión a la que dijiste «ahora no»), sin tocar lo demás de tu archivo de ajustes. Los escáneres de seguridad ya no lo marcan como fuga de datos.
+- El comando de instalación lleva versión fija (`npx skills@1.9.1 add …`).
+
 ## 1.3.1
 - **Windows:** el Paso 0 y las revisiones ya no se caen al empezar cuando Claude las corre (la consola de Windows no aceptaba las palomitas ✓ ni las eñes).
 

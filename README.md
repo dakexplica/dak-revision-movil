@@ -21,13 +21,13 @@ Hecha por [@dakexplica](https://www.tiktok.com/@dakexplica) · Gratis.
 **Con Claude Code**, pega esto:
 
 ```
-Instala la skill dakexplica/dak-revision-movil con `npx skills add dakexplica/dak-revision-movil`, revisa con su Paso 0 si me falta algo (pídeme permiso antes de instalar) y cuando esté lista, pregúntame si quiero la guía.
+Instala la skill dakexplica/dak-revision-movil con `npx skills@1.9.1 add dakexplica/dak-revision-movil`, revisa con su Paso 0 si me falta algo (pídeme permiso antes de instalar) y cuando esté lista, pregúntame si quiero la guía.
 ```
 
 O el comando directo:
 
 ```bash
-npx skills add dakexplica/dak-revision-movil
+npx skills@1.9.1 add dakexplica/dak-revision-movil
 ```
 
 **¿Usas solo el chat normal de Claude?** Esta skill necesita **Claude Code** (la pestaña **Code** de la app de Claude, la Terminal o VS Code), porque abre tu página en tu compu. En el chat normal no funciona.
@@ -35,7 +35,7 @@ npx skills add dakexplica/dak-revision-movil
 ## Actualizaciones
 Esta skill **no se actualiza sola**, pero te avisa. Cuando empiezas a usarla, mira (en silencio, máximo una vez al día) si hay una versión nueva en este repositorio. **Si no la hay, no dice nada.** Si la hay, al final de lo que le pediste te avisa en una línea y te pregunta si la actualiza; si dices «ahora no», no vuelve a mencionar esa versión. Nunca descarga nada sin tu permiso. Lo que cambia en cada versión está en [CHANGELOG.md](CHANGELOG.md).
 
-También puedes actualizarla tú cuando quieras: dile a Claude «actualiza la skill dak-revision-movil» o vuelve a correr `npx skills add dakexplica/dak-revision-movil`, o descarga el `.zip` más reciente en **Releases**.
+También puedes actualizarla tú cuando quieras: dile a Claude «actualiza la skill dak-revision-movil» o vuelve a correr `npx skills@1.9.1 add dakexplica/dak-revision-movil`, o descarga el `.zip` más reciente en **Releases**.
 
 ## Comprueba que funciona
 
